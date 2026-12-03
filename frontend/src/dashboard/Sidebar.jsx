@@ -1,13 +1,15 @@
 import React from 'react';
 import puyoLogo from '../assets/puyologo.jpg';
+import { canAccessNav, normalizeRole } from '../utils/roleAccess';
 import {
   Home,
   Wallet,
   Package,
-  FolderKanban,
   ClipboardCheck,
   FileText,
   UsersRound,
+  UserCheck,
+  Award,
   FileBarChart2,
   ShieldCheck,
   Settings,
@@ -17,10 +19,11 @@ const COMMUNITY_LINKS = [
   { id: 'home', label: 'Home', icon: Home },
   { id: 'financial', label: 'Financial', icon: Wallet },
   { id: 'inventory', label: 'Inventory', icon: Package },
-  { id: 'projects', label: 'Projects', icon: FolderKanban },
   { id: 'requests', label: 'Requests', icon: ClipboardCheck, dynamicBadge: true },
   { id: 'documents', label: 'Documents', icon: FileText },
   { id: 'organizations', label: 'Our organizations', icon: UsersRound },
+  { id: 'executive-directory', label: 'Executive Directory', icon: UserCheck },
+  { id: 'sk-chair', label: 'SK Chair', icon: Award },
   { id: 'reports', label: 'Reports & PDFs', icon: FileBarChart2 },
 ];
 
@@ -29,7 +32,11 @@ const MANAGE_LINKS = [
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
-export default function Sidebar({ activeNav, onSelectNav, pendingNotifCount = 0 }) {
+export default function Sidebar({ activeNav, onSelectNav, pendingNotifCount = 0, userRole = 'OVERALL' }) {
+  const role = normalizeRole(userRole);
+  const visibleCommunityLinks = COMMUNITY_LINKS.filter((item) => canAccessNav(role, item.id));
+  const visibleManageLinks = MANAGE_LINKS.filter((item) => canAccessNav(role, item.id));
+
   return (
     <aside className="puyo-sidebar">
       <div>
@@ -47,7 +54,7 @@ export default function Sidebar({ activeNav, onSelectNav, pendingNotifCount = 0 
 
         <div className="puyo-nav-label">Your Community Space</div>
         <nav className="puyo-nav-list">
-          {COMMUNITY_LINKS.map((item) => {
+          {visibleCommunityLinks.map((item) => {
             const Icon = item.icon;
             const badgeValue = item.dynamicBadge ? pendingNotifCount : item.badge;
             return (
@@ -69,25 +76,29 @@ export default function Sidebar({ activeNav, onSelectNav, pendingNotifCount = 0 
           })}
         </nav>
 
-        <div className="puyo-nav-label" style={{ marginTop: 22 }}>Manage</div>
-        <nav className="puyo-nav-list">
-          {MANAGE_LINKS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                className={`puyo-nav-item ${activeNav === item.id ? 'active' : ''}`}
-                onClick={() => onSelectNav(item.id)}
-              >
-                <span className="puyo-nav-left">
-                  <Icon size={18} />
-                  <span>{item.label}</span>
-                </span>
-              </button>
-            );
-          })}
-        </nav>
+        {visibleManageLinks.length > 0 && (
+          <>
+            <div className="puyo-nav-label" style={{ marginTop: 22 }}>Manage</div>
+            <nav className="puyo-nav-list">
+              {visibleManageLinks.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`puyo-nav-item ${activeNav === item.id ? 'active' : ''}`}
+                    onClick={() => onSelectNav(item.id)}
+                  >
+                    <span className="puyo-nav-left">
+                      <Icon size={18} />
+                      <span>{item.label}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </nav>
+          </>
+        )}
       </div>
 
       <div className="puyo-sidebar-card">

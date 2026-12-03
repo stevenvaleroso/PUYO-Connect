@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   UserPlus,
   Pencil,
@@ -36,6 +36,28 @@ const EXECUTIVE_POSITIONS = new Set([
   'INTERNAL RELATIONS OFFICER',
 ]);
 
+const EXECUTIVE_RANK = new Map([
+  ['EXECUTIVE DIRECTOR', 1],
+  ['ASSOCIATE DIRECTOR', 2],
+  ['SECRETARIAT', 3],
+  ['FINANCE OFFICER', 4],
+  ['OPERATIONS OFFICER', 5],
+  ['INTERNAL RELATIONS OFFICER', 6],
+  ['SOCIAL MEDIA MANAGER', 7],
+  ['GRAPHIC DESIGNER', 8],
+]);
+
+const SK_RANK = new Map([
+  ['SK CHAIRMAN', 1],
+  ['SK CHAIRPERSON', 1],
+  ['SK PRESIDENT', 1],
+  ['SK KAGAWAD', 2],
+  ['SK KAGAWADS', 2],
+  ['SK COUNCILOR', 2],
+  ['SK SECRETARY', 3],
+  ['SK TREASURER', 4],
+]);
+
 const cardStyle = {
   padding: '18px',
   background: '#ffffff',
@@ -62,6 +84,38 @@ const DEFAULT_FRAME = {
   frame_size: 128,
 };
 
+const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+const ALLOWED_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+function validatePhoto(file) {
+  if (!file) return null;
+  const okType =
+    ALLOWED_PHOTO_TYPES.includes(file.type) || /\.(jpe?g|png|webp)$/i.test(file.name || '');
+  if (!okType) {
+    return 'Only JPG, PNG, or WEBP pictures are allowed.';
+  }
+  if (file.size > MAX_PHOTO_BYTES) {
+    return `Picture is too large (${(file.size / 1048576).toFixed(1)} MB). Maximum is 10 MB.`;
+  }
+  return null;
+}
+
+function getRank(title, rankMap) {
+  const normalized = String(title || '').trim().toUpperCase();
+  if (rankMap.has(normalized)) return rankMap.get(normalized);
+  for (const [key, rank] of rankMap.entries()) {
+    if (normalized.startsWith(key)) return rank;
+  }
+  return 999;
+}
+
+function compareByPositionHierarchy(a, b, rankMap) {
+  const rankA = getRank(a.position_title, rankMap);
+  const rankB = getRank(b.position_title, rankMap);
+  if (rankA !== rankB) return rankA - rankB;
+  return (Number(a.sort_order) || 99) - (Number(b.sort_order) || 99);
+}
+
 function OfficerPortraitFrame({
   src,
   alt,
@@ -71,6 +125,12 @@ function OfficerPortraitFrame({
   frameSize = 128,
   displaySize = null,
 }) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
   const safeScale = Math.max(0.5, Math.min(2.5, Number(scale) || 1));
   const safeX = Math.max(0, Math.min(100, Number(posX) ?? 50));
   const safeY = Math.max(0, Math.min(100, Number(posY) ?? 50));
@@ -92,10 +152,11 @@ function OfficerPortraitFrame({
         position: 'relative',
       }}
     >
-      {src ? (
+      {src && !failed ? (
         <img
           src={src}
           alt={alt}
+          onError={() => setFailed(true)}
           style={{
             width: '100%',
             height: '100%',
@@ -115,6 +176,7 @@ function OfficerPortraitFrame({
 }
 
 export default function OrganizationPage() {
+  const addFileInputRef = useRef(null);
   const [officers, setOfficers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -137,6 +199,18 @@ export default function OrganizationPage() {
     ...DEFAULT_FRAME,
     photo: null,
   });
+
+  const [editPreviewUrl, setEditPreviewUrl] = useState(null);
+
+  useEffect(() => {
+    if (!editDraft.photo) {
+      setEditPreviewUrl(null);
+      return undefined;
+    }
+    const url = URL.createObjectURL(editDraft.photo);
+    setEditPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [editDraft.photo]);
 
   const loadOfficers = async () => {
     setLoading(true);
@@ -173,6 +247,9 @@ export default function OrganizationPage() {
       }
     }
 
+    execs.sort((a, b) => compareByPositionHierarchy(a, b, EXECUTIVE_RANK));
+    sk.sort((a, b) => compareByPositionHierarchy(a, b, SK_RANK));
+
     return { executives: execs, programOfficers: programs, skOfficers: sk };
   }, [officers]);
 
@@ -188,8 +265,8 @@ export default function OrganizationPage() {
     fd.append('photo_pos_x', String(newOfficer.photo_pos_x));
     fd.append('photo_pos_y', String(newOfficer.photo_pos_y));
     fd.append('frame_size', String(newOfficer.frame_size));
-    if (newOfficer.photo) {
-      fd.append('photo', newOfficer.photo);
+    if (newOfficer.photo instanceof File) {
+      fd.append('photo', newOfficer.photo, newOfficer.photo.name);
     }
 
     setSaving(true);
@@ -202,7 +279,10 @@ export default function OrganizationPage() {
         ...DEFAULT_FRAME,
         photo: null,
       });
-      setFeedback({ type: 'success', text: 'Officer added to SQL roster.' });
+      if (addFileInputRef.current) {
+        addFileInputRef.current.value = '';
+      }
+      setFeedback({ type: 'success', text: 'Officer and picture saved to SQL roster.' });
       await loadOfficers();
     } catch (err) {
       setFeedback({ type: 'error', text: err?.message || 'Could not add officer.' });
@@ -250,8 +330,8 @@ export default function OrganizationPage() {
     fd.append('photo_pos_x', String(editDraft.photo_pos_x));
     fd.append('photo_pos_y', String(editDraft.photo_pos_y));
     fd.append('frame_size', String(editDraft.frame_size));
-    if (editDraft.photo) {
-      fd.append('photo', editDraft.photo);
+    if (editDraft.photo instanceof File) {
+      fd.append('photo', editDraft.photo, editDraft.photo.name);
     }
 
     setSaving(true);
@@ -360,11 +440,12 @@ export default function OrganizationPage() {
 
   const renderOfficerCard = (officer) => {
     const isEditing = editingId === officer.id;
-    const photoUrl = organizationService.getPhotoUrl(officer.photo_filename);
-    const activeScale = isEditing ? editDraft.photo_scale : (Number(officer.photo_scale) || 1);
-    const activeX = isEditing ? editDraft.photo_pos_x : (officer.photo_pos_x ?? 50);
-    const activeY = isEditing ? editDraft.photo_pos_y : (officer.photo_pos_y ?? 50);
-    const activeSize = isEditing ? editDraft.frame_size : (officer.frame_size ?? 128);
+    const photoUrl =
+      (isEditing && editPreviewUrl) || organizationService.getPhotoUrl(officer.photo_filename);
+    const activeScale = isEditing ? editDraft.photo_scale : Number(officer.photo_scale) || 1;
+    const activeX = isEditing ? editDraft.photo_pos_x : officer.photo_pos_x ?? 50;
+    const activeY = isEditing ? editDraft.photo_pos_y : officer.photo_pos_y ?? 50;
+    const activeSize = isEditing ? editDraft.frame_size : officer.frame_size ?? 128;
 
     return (
       <div
@@ -433,7 +514,16 @@ export default function OrganizationPage() {
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp"
-              onChange={(e) => setEditDraft({ ...editDraft, photo: e.target.files?.[0] || null })}
+              onChange={(e) => {
+                const file = e.target.files?.[0] || null;
+                const err = validatePhoto(file);
+                if (err) {
+                  e.target.value = '';
+                  setFeedback({ type: 'error', text: err });
+                  return;
+                }
+                setEditDraft({ ...editDraft, photo: file });
+              }}
               style={inputStyle}
             />
 
@@ -621,9 +711,19 @@ export default function OrganizationPage() {
           <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.76rem', fontWeight: 700 }}>
             Picture (JPG, PNG, WEBP)
             <input
+              ref={addFileInputRef}
               type="file"
               accept="image/jpeg,image/png,image/webp"
-              onChange={(e) => setNewOfficer({ ...newOfficer, photo: e.target.files?.[0] || null })}
+              onChange={(e) => {
+                const file = e.target.files?.[0] || null;
+                const err = validatePhoto(file);
+                if (err) {
+                  e.target.value = '';
+                  setFeedback({ type: 'error', text: err });
+                  return;
+                }
+                setNewOfficer({ ...newOfficer, photo: file });
+              }}
               style={inputStyle}
             />
           </label>

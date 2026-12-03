@@ -1,13 +1,16 @@
+// backend/server.js
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import path from 'path';
 import db from './config/db.js';
+import authRoutes from './routes/authRoutes.js';
 import inventoryRoutes from './routes/inventoryRoutes.js';
 import financialRoutes from './routes/financialRoutes.js';
 import documentRoutes from './routes/documentRoutes.js';
 import organizationRoutes from './routes/organizationRoutes.js';
 import { EVIDENCE_UPLOAD_DIR } from './middleware/evidenceUpload.js';
+import { requireAuth, requireRoles } from './middleware/authMiddleware.js';
 
 dotenv.config();
 
@@ -26,11 +29,10 @@ const allowedOrigins = new Set([
 app.use(
   cors({
     origin(origin, callback) {
-      // Allow non-browser / same-origin requests or localhost dev servers
       if (
         !origin ||
         allowedOrigins.has(origin) ||
-        /^https?:\/\/(localhost|127\.0\.0.1)(:\d+)?$/i.test(origin)
+        /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)
       ) {
         return callback(null, true);
       }
@@ -54,7 +56,6 @@ app.get('/', (req, res) => {
 app.get('/api/health', async (req, res) => {
   try {
     const [result] = await db.query('SELECT 1 AS connected');
-
     res.json({
       status: 'success',
       message: 'PUYO Connect API and MySQL are connected!',
@@ -69,10 +70,14 @@ app.get('/api/health', async (req, res) => {
   }
 });
 
-app.use('/api/inventory', inventoryRoutes);
-app.use('/api/financial', financialRoutes);
-app.use('/api/documents', documentRoutes);
-app.use('/api/organization', organizationRoutes);
+// Public authentication route
+app.use('/api/auth', authRoutes);
+
+// Role-protected module routes
+app.use('/api/inventory', requireAuth, requireRoles('OPERATIONS', 'OVERALL'), inventoryRoutes);
+app.use('/api/financial', requireAuth, requireRoles('FINANCIAL', 'OVERALL'), financialRoutes);
+app.use('/api/documents', requireAuth, requireRoles('SECRETARIAT', 'OVERALL'), documentRoutes);
+app.use('/api/organization', requireAuth, requireRoles('OVERALL'), organizationRoutes);
 
 app.use((req, res) => {
   res.status(404).json({

@@ -17,15 +17,6 @@ export const getDashboardSummary = async (req, res) => {
       FROM inventory_items
     `);
 
-    const [[projects]] = await db.query(`
-      SELECT 
-        COUNT(*) AS activeProjects,
-        COALESCE(SUM(CASE WHEN status = 'On track' THEN 1 ELSE 0 END), 0) AS onTrackProjects,
-        COALESCE(SUM(CASE WHEN status = 'At risk' THEN 1 ELSE 0 END), 0) AS attentionProjects
-      FROM projects
-      WHERE status != 'Completed'
-    `);
-
     const [[requests]] = await db.query(`
       SELECT 
         COUNT(*) AS pendingRequests,
@@ -40,9 +31,6 @@ export const getDashboardSummary = async (req, res) => {
       totalInventory: inventory.totalInventory,
       availableInventory: inventory.availableInventory,
       borrowedInventory: inventory.borrowedInventory,
-      activeProjects: projects.activeProjects,
-      onTrackProjects: projects.onTrackProjects,
-      attentionProjects: projects.attentionProjects,
       pendingRequests: requests.pendingRequests,
       urgentReviews: requests.urgentReviews,
     });

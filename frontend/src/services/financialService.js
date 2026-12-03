@@ -1,4 +1,30 @@
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+import { getStoredAuthToken } from '../context/AuthContext';
+
+const RAW_API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const CLEAN_BASE = String(RAW_API_URL).trim().replace(/\/+$/, '');
+const API_BASE = CLEAN_BASE.endsWith('/api') ? CLEAN_BASE : `${CLEAN_BASE}/api`;
+
+function getAuthHeaders(extraHeaders = {}) {
+  const token = getStoredAuthToken();
+  return {
+    ...extraHeaders,
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+}
+
+async function authFetch(url, options = {}) {
+  const res = await fetch(url, {
+    ...options,
+    headers: getAuthHeaders(options.headers || {}),
+  });
+
+  if (res.status === 401) {
+    localStorage.removeItem('puyo_auth_session');
+    window.dispatchEvent(new Event('puyo-auth-expired'));
+  }
+
+  return res;
+}
 
 async function parseResponse(res) {
   const text = await res.text();
@@ -51,13 +77,13 @@ function buildSingleFormData(payload) {
 
 export const financialService = {
   async getOverview() {
-    const res = await fetch(`${API_BASE}/financial`);
+    const res = await authFetch(`${API_BASE}/financial`);
     return parseResponse(res);
   },
 
   async createRecord(payload) {
     const hasFile = Boolean(payload?.evidenceFile);
-    const res = await fetch(`${API_BASE}/financial/records`, {
+    const res = await authFetch(`${API_BASE}/financial/records`, {
       method: 'POST',
       ...(hasFile
         ? { body: buildSingleFormData(payload) }
@@ -71,7 +97,7 @@ export const financialService = {
 
   async createBatch(payload) {
     const hasAnyFile = (payload?.items || []).some((item) => Boolean(item.evidenceFile));
-    const res = await fetch(`${API_BASE}/financial/records/batch`, {
+    const res = await authFetch(`${API_BASE}/financial/records/batch`, {
       method: 'POST',
       ...(hasAnyFile
         ? { body: buildBatchFormData(payload) }
@@ -85,7 +111,7 @@ export const financialService = {
 
   async updateRecord(id, payload) {
     const hasFile = Boolean(payload?.evidenceFile);
-    const res = await fetch(`${API_BASE}/financial/records/${id}`, {
+    const res = await authFetch(`${API_BASE}/financial/records/${id}`, {
       method: 'PUT',
       ...(hasFile
         ? { body: buildSingleFormData(payload) }
@@ -98,7 +124,7 @@ export const financialService = {
   },
 
   async deleteRecord(id) {
-    const res = await fetch(`${API_BASE}/financial/records/${id}`, {
+    const res = await authFetch(`${API_BASE}/financial/records/${id}`, {
       method: 'DELETE',
     });
     return parseResponse(res);

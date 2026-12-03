@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Wallet, Package, FolderKanban, ClipboardCheck } from 'lucide-react';
+import { Wallet, Package, ClipboardCheck } from 'lucide-react';
 import { dashboardService } from '../../services/dashboardService';
 
 const formatCurrency = (amount) =>
@@ -53,16 +53,6 @@ export default function SummaryCards({ refreshTrigger = 0 }) {
       icon: Package,
       iconBg: '#ede9fe',
       iconColor: '#6d28d9',
-    },
-    {
-      label: 'Active projects',
-      value: summary ? String(summary.activeProjects).padStart(2, '0') : '—',
-      sub: summary
-        ? `${summary.onTrackProjects} on track • ${summary.attentionProjects} need attention`
-        : 'Loading projects...',
-      icon: FolderKanban,
-      iconBg: '#dcfce7',
-      iconColor: '#047857',
     },
     {
       label: 'Pending requests',

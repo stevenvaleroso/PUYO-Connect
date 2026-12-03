@@ -1,81 +1,187 @@
-import React from 'react';
-import { ArrowRight } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { FileCheck2, ArrowRight, Clock } from 'lucide-react';
+import { fetchFromBackend } from '../services/overviewService';
 
-const ALLOCATIONS = [
-  { label: 'Project programs', amount: '₱32,000', color: '#1649b8' },
-  { label: 'Operations', amount: '₱12,500', color: '#6366f1' },
-  { label: 'Administration', amount: '₱7,000', color: '#f5b82e' },
-];
+function extractList(payload, key) {
+  if (Array.isArray(payload)) return payload;
+  if (Array.isArray(payload?.[key])) return payload[key];
+  if (Array.isArray(payload?.data)) return payload.data;
+  return [];
+}
 
-export default function MoneySnapshot() {
+export default function DocumentsOverview({ onNavigate }) {
+  const [docs, setDocs] = useState([]);
+  const [activities, setActivities] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+
+    async function load() {
+      setLoading(true);
+      setError('');
+      try {
+        const [docPayload, actPayload] = await Promise.all([
+          fetchFromBackend('/documents?limit=2'),
+          fetchFromBackend('/activities?limit=2'),
+        ]);
+        if (!active) return;
+
+        setDocs(extractList(docPayload, 'documents').slice(0, 2));
+        setActivities(extractList(actPayload, 'activities').slice(0, 2));
+      } catch (err) {
+        if (!active) return;
+        setError(err?.message || 'Unable to load overview records.');
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    load();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const visibleDocs = docs.slice(0, 2);
+  const visibleActivities = activities.slice(0, 2);
+
   return (
-    <div className="puyo-card">
-      <div className="puyo-section-head">
-        <div>
-          <h2 className="puyo-section-title">Financial Records</h2>
-          <p className="puyo-section-sub">Manage budgets, expenses, and financial records.</p>
-        </div>
-        <button type="button" className="puyo-link-btn">
-          View money <ArrowRight size={14} />
-        </button>
-      </div>
-
-      <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, marginBottom: 14 }}>
-        <div>
-          <div style={{ fontSize: '0.76rem', fontWeight: 600, color: '#64748b', marginBottom: 4 }}>
-            Total budget
+    <section className="puyo-grid-asym">
+      <div className="puyo-card">
+        <div className="puyo-section-head">
+          <div>
+            <h2 className="puyo-section-title">Documents</h2>
+            <p className="puyo-section-sub">View-only records from backend (up to 2).</p>
           </div>
-          <div style={{ fontSize: '1.55rem', fontWeight: 800, color: '#0c1f4a' }}>
-            ₱300,000
-          </div>
+          <button
+            type="button"
+            className="puyo-link-btn"
+            onClick={() => onNavigate && onNavigate('documents')}
+          >
+            View all <ArrowRight size={14} />
+          </button>
         </div>
 
-        <div>
-          <div style={{ fontSize: '0.76rem', fontWeight: 600, color: '#64748b', marginBottom: 4 }}>
-            Spent 
+        {loading ? (
+          <div style={{ fontSize: '0.84rem', color: '#64748b' }}>Loading documents...</div>
+        ) : error ? (
+          <div style={{ fontSize: '0.84rem', color: '#991b1b' }}>{error}</div>
+        ) : visibleDocs.length === 0 ? (
+          <div style={{ fontSize: '0.84rem', color: '#64748b' }}>No documents found.</div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {visibleDocs.map((doc, idx) => (
+              <div
+                key={doc.id ?? idx}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '12px 14px',
+                  borderRadius: 14,
+                  background: '#f6f9ff',
+                  border: '1px solid #e3ecfc',
+                  gap: 10,
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <div
+                    style={{
+                      width: 36,
+                      height: 36,
+                      borderRadius: 10,
+                      background: '#e0eaff',
+                      color: '#1649b8',
+                      display: 'grid',
+                      placeItems: 'center',
+                      flexShrink: 0,
+                    }}
+                  >
+                    <FileCheck2 size={18} />
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '0.86rem', fontWeight: 700, color: '#0f172a' }}>
+                      {doc.title || doc.file_name || doc.original_name}
+                    </div>
+                    <div style={{ fontSize: '0.74rem', color: '#64748b' }}>
+                      {doc.meta || doc.category || doc.doc_type || doc.uploaded_by}
+                    </div>
+                  </div>
+                </div>
+
+                {(doc.tag || doc.doc_type) && (
+                  <span className="puyo-pill pill-completed">{doc.tag || doc.doc_type}</span>
+                )}
+              </div>
+            ))}
           </div>
-          <div style={{ fontSize: '1.55rem', fontWeight: 800, color: '#1649b8' }}>
-            ₱51,500
+        )}
+      </div>
+
+      <div className="puyo-card">
+        <div className="puyo-section-head">
+          <div>
+            <h2 className="puyo-section-title">Recent activity</h2>
+            <p className="puyo-section-sub">View-only activity log (up to 2).</p>
           </div>
+          <button
+            type="button"
+            className="puyo-link-btn"
+            onClick={() => onNavigate && onNavigate('activity')}
+          >
+            View log <ArrowRight size={14} />
+          </button>
         </div>
 
-        <span
-          style={{
-            background: '#e0eaff',
-            color: '#1649b8',
-            fontWeight: 800,
-            fontSize: '0.78rem',
-            padding: '6px 12px',
-            borderRadius: 10,
-          }}
-        >
-          17.2% used
-        </span>
-      </div>
-
-      <div className="puyo-progress-track" style={{ marginBottom: 18 }}>
-        <div
-          className="puyo-progress-fill"
-          style={{
-            width: '17.2%',
-            background: 'linear-gradient(90deg, #1649b8 0%, #5b46e8 100%)',
-          }}
-        />
-      </div>
-
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, paddingTop: 12, borderTop: '1px solid #edf2fc' }}>
-        {ALLOCATIONS.map((item) => (
-          <div key={item.label}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.76rem', fontWeight: 600, color: '#5b6b88', marginBottom: 4 }}>
-              <span style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: item.color }} />
-              {item.label}
-            </div>
-            <div style={{ fontSize: '0.96rem', fontWeight: 800, color: '#0f172a' }}>
-              {item.amount}
-            </div>
+        {loading ? (
+          <div style={{ fontSize: '0.84rem', color: '#64748b' }}>Loading activity...</div>
+        ) : error ? (
+          <div style={{ fontSize: '0.84rem', color: '#991b1b' }}>{error}</div>
+        ) : visibleActivities.length === 0 ? (
+          <div style={{ fontSize: '0.84rem', color: '#64748b' }}>No recent activity found.</div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            {visibleActivities.map((act, idx) => (
+              <div
+                key={act.id ?? idx}
+                style={{
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: 10,
+                  paddingBottom: idx !== visibleActivities.length - 1 ? 12 : 0,
+                  borderBottom: idx !== visibleActivities.length - 1 ? '1px solid #eff4fc' : 'none',
+                }}
+              >
+                <div
+                  style={{
+                    width: 28,
+                    height: 28,
+                    borderRadius: 8,
+                    background: '#fef6df',
+                    color: '#b45309',
+                    display: 'grid',
+                    placeItems: 'center',
+                    flexShrink: 0,
+                    marginTop: 2,
+                  }}
+                >
+                  <Clock size={14} />
+                </div>
+                <div>
+                  <div style={{ fontSize: '0.83rem', fontWeight: 600, color: '#1e293b', lineHeight: 1.4 }}>
+                    {act.text || act.description || act.message}
+                  </div>
+                  <div style={{ fontSize: '0.73rem', color: '#64748b', marginTop: 2 }}>
+                    {act.time || act.created_at}
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
-        ))}
+        )}
       </div>
-    </div>
+    </section>
   );
 }

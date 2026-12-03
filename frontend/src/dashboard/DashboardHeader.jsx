@@ -1,25 +1,53 @@
-import React from 'react';
-import { Search, Bell, ChevronDown } from 'lucide-react';
+import { LogOut, Menu, Search } from 'lucide-react';
 
 const TITLES = {
   home: 'Home',
-  money: 'Money & Treasury',
+  financial: 'Financial Records',
   inventory: 'Equipment Inventory',
-  projects: 'Community Projects',
   requests: 'Requests & Approvals',
   documents: 'Organization Documents',
   organizations: 'Partner Organizations',
+  'executive-directory': 'Executive Directory',
+  'sk-chair': 'SK Chair',
   reports: 'Reports & PDFs',
   roles: 'Roles & Access',
   settings: 'System Settings',
 };
 
-export default function DashboardHeader({ activeNav, searchQuery, onSearchChange }) {
+export default function DashboardHeader({
+  activeNav,
+  searchQuery,
+  onSearchChange,
+  user,
+  role,
+  onLogout,
+  onToggleMobileMenu,
+}) {
+  const displayName = user?.name || user?.fullName || user?.username || 'Account';
+  const initials = displayName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join('')
+    .toUpperCase();
+
   return (
     <header className="puyo-topbar">
+      {onToggleMobileMenu && (
+        <button
+          type="button"
+          className="puyo-icon-btn puyo-mobile-menu-toggle"
+          aria-label="Toggle navigation"
+          onClick={onToggleMobileMenu}
+        >
+          <Menu size={18} />
+        </button>
+      )}
+
       <div className="puyo-page-title">
         <span>{TITLES[activeNav] || 'Dashboard'}</span>
-        <span className="puyo-est-pill">Executive Hub</span>
+        <span className="puyo-est-pill">PUYO Connect</span>
       </div>
 
       <div className="puyo-search-box">
@@ -27,29 +55,32 @@ export default function DashboardHeader({ activeNav, searchQuery, onSearchChange
         <input
           type="text"
           value={searchQuery}
-          onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Search records, projects, or documents..."
+          onChange={(event) => onSearchChange(event.target.value)}
+          placeholder="Search records or documents..."
+          aria-label="Search records or documents"
         />
       </div>
 
       <div className="puyo-topbar-actions">
-        <button type="button" className="puyo-icon-btn" aria-label="Notifications">
-          <Bell size={18} />
-          <span className="puyo-notif-dot" />
-        </button>
-
         <div className="puyo-profile-pill">
-          <div className="puyo-avatar">EC</div>
+          <div className="puyo-avatar">{initials || 'U'}</div>
           <div>
             <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#0f172a', lineHeight: 1.2 }}>
-              Edmar Calbayar
+              {displayName}
             </div>
             <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#5b6b88' }}>
-              Executive Director
+              {role || 'User'}
             </div>
           </div>
-          <ChevronDown size={15} color="#64748b" />
         </div>
+        <button
+          type="button"
+          className="puyo-icon-btn"
+          aria-label="Sign out"
+          onClick={onLogout}
+        >
+          <LogOut size={18} />
+        </button>
       </div>
     </header>
   );
