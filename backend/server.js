@@ -1,0 +1,94 @@
+import express from 'express';
+import cors from 'cors';
+import dotenv from 'dotenv';
+import path from 'path';
+import db from './config/db.js';
+import inventoryRoutes from './routes/inventoryRoutes.js';
+import financialRoutes from './routes/financialRoutes.js';
+import documentRoutes from './routes/documentRoutes.js';
+import organizationRoutes from './routes/organizationRoutes.js';
+import { EVIDENCE_UPLOAD_DIR } from './middleware/evidenceUpload.js';
+
+dotenv.config();
+
+const app = express();
+
+const allowedOrigins = new Set([
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'http://localhost:5174',
+  'http://127.0.0.1:5174',
+  ...(process.env.CLIENT_URL
+    ? process.env.CLIENT_URL.split(',').map((s) => s.trim()).filter(Boolean)
+    : []),
+]);
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      // Allow non-browser / same-origin requests or localhost dev servers
+      if (
+        !origin ||
+        allowedOrigins.has(origin) ||
+        /^https?:\/\/(localhost|127\.0\.0.1)(:\d+)?$/i.test(origin)
+      ) {
+        return callback(null, true);
+      }
+      return callback(new Error(`CORS blocked for origin: ${origin}`));
+    },
+    credentials: true,
+  })
+);
+
+app.use(express.json());
+app.use('/uploads/financial-evidence', express.static(EVIDENCE_UPLOAD_DIR));
+app.use('/uploads/secretariat', express.static(path.resolve('uploads/secretariat')));
+app.use('/uploads/officers', express.static(path.resolve('uploads/officers')));
+
+app.get('/', (req, res) => {
+  res.json({
+    message: 'Welcome to PUYO Connect API!',
+  });
+});
+
+app.get('/api/health', async (req, res) => {
+  try {
+    const [result] = await db.query('SELECT 1 AS connected');
+
+    res.json({
+      status: 'success',
+      message: 'PUYO Connect API and MySQL are connected!',
+      database: result[0].connected,
+    });
+  } catch (error) {
+    console.error('Healthcheck DB error:', error);
+    res.status(500).json({
+      status: 'error',
+      message: 'Database connection failed.',
+    });
+  }
+});
+
+app.use('/api/inventory', inventoryRoutes);
+app.use('/api/financial', financialRoutes);
+app.use('/api/documents', documentRoutes);
+app.use('/api/organization', organizationRoutes);
+
+app.use((req, res) => {
+  res.status(404).json({
+    message: `Route not found: ${req.method} ${req.originalUrl}`,
+  });
+});
+
+app.use((err, req, res, next) => {
+  console.error('Unhandled API error:', err);
+  res.status(500).json({
+    message: err?.sqlMessage || err?.message || 'Internal server error',
+  });
+});
+
+const PORT = process.env.PORT || 5000;
+
+app.listen(PORT, () => {
+  console.log(`PUYO Connect API running on port ${PORT}`);
+});
