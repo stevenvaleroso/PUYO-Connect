@@ -410,7 +410,11 @@ export default function FinancialManager({ searchQuery = '' }) {
       const res = await financialService.createBatch(payload);
       await loadFinancials();
       return res.message;
-    } catch {
+    } catch (err) {
+      if (rawRows.some((row) => row.evidenceFile)) {
+        throw err;
+      }
+
       const existing = readLocalRecords();
       const baseId = existing.reduce((max, r) => Math.max(max, Number(r.id) || 0), 0);
       const created = await Promise.all(
@@ -612,7 +616,15 @@ export default function FinancialManager({ searchQuery = '' }) {
       setFeedback({ type: 'success', text: `Updated record #${editingRecord.id}.` });
       setEditingRecord(null);
       await loadFinancials();
-    } catch {
+    } catch (err) {
+      if (editingRecord.evidenceFile) {
+        setFeedback({
+          type: 'error',
+          text: err?.message || 'Failed to upload financial evidence.',
+        });
+        return;
+      }
+
       const nextEv = editingRecord.evidenceFile
         ? await fileToDataUrl(editingRecord.evidenceFile)
         : editingRecord.remove_evidence
@@ -853,9 +865,14 @@ export default function FinancialManager({ searchQuery = '' }) {
   const handleExportStyledPdf = () => {
     const scopeLabel = selectedScopeTarget || 'All Projects & General (Organization-wide)';
     const rowsToPrint = selectedScopeTarget ? targetRows : filteredRecords;
+    const reportTotals = computeTotalsFromRows(rowsToPrint);
     const totalsToPrint = selectedScopeTarget
       ? targetTotals
-      : computeTotalsFromRows(rowsToPrint);
+      : {
+          income: reportTotals.totalIncome,
+          outcome: reportTotals.totalOutcome,
+          net: reportTotals.overallNet,
+        };
 
     const win = window.open('', '_blank', 'width=1024,height=760');
     if (!win) {

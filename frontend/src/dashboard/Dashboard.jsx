@@ -1,33 +1,35 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  Sparkles,
+  ShieldCheck,
+  RefreshCw,
+  ArrowUpRight,
+  Clock,
+  FolderKanban,
+  Wallet,
+  Package,
+  CalendarDays,
+} from 'lucide-react';
 import './dashboard.css';
 import Sidebar from './Sidebar';
 import DashboardHeader from './DashboardHeader';
-import SummaryCards from './SummaryCards';
 import MoneySnapshot from './MoneySnapshot';
 import RequestsApproval from './RequestsApproval';
 import InventoryOverview from './InventoryOverview';
-import ReportsSection from './ReportsSection';
 import DocumentsOverview from './DocumentsOverview';
 import InventoryManager from './InventoryManager';
 import FinancialManager from './FinancialManager';
 import SecretariatLibrary from './SecretariatLibrary';
-import OrganizationPage from './OrganizationPage';
+import OrganizationRoster from './OrganizationRoster';
+import RolesAccess from './RolesAccess';
+import AccountSettings from './AccountSettings';
 import { inventoryService } from '../services/inventoryService';
 import { useAuth } from '../context/AuthContext';
 import { canAccessNav, getDefaultNavForRole, normalizeRole } from '../utils/roleAccess';
 import puyoCommunityPhoto from '../assets/puyocover.jpg';
 
-function OverallOnlyView({ title, subtitle }) {
-  return (
-    <section className="puyo-card">
-      <h2 className="puyo-section-title" style={{ margin: 0 }}>{title}</h2>
-      <p className="puyo-section-sub" style={{ marginTop: 6 }}>{subtitle}</p>
-    </section>
-  );
-}
-
 export default function Dashboard() {
-  const { user, logout } = useAuth();
+  const { user, logout, updateUser } = useAuth();
   const role = normalizeRole(user?.role);
 
   const [activeNav, setActiveNav] = useState(() => getDefaultNavForRole(role));
@@ -35,20 +37,12 @@ export default function Dashboard() {
   const [pendingNotifCount, setPendingNotifCount] = useState(0);
   const [refreshTick, setRefreshTick] = useState(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  useEffect(() => {
-    const nextDefault = getDefaultNavForRole(role);
-    setActiveNav((prev) => (canAccessNav(role, prev) ? prev : nextDefault));
-    setMobileMenuOpen(false);
-  }, [role, user?.username]);
+  const [isSyncing, setIsSyncing] = useState(false);
 
   const handleSelectNav = useCallback(
     (nextNav) => {
-      if (canAccessNav(role, nextNav)) {
-        setActiveNav(nextNav);
-      } else {
-        setActiveNav(getDefaultNavForRole(role));
-      }
+      const target = canAccessNav(role, nextNav) ? nextNav : getDefaultNavForRole(role);
+      setActiveNav(target);
       setMobileMenuOpen(false);
     },
     [role]
@@ -57,6 +51,8 @@ export default function Dashboard() {
   const currentNav = canAccessNav(role, activeNav) ? activeNav : getDefaultNavForRole(role);
 
   const refreshPendingCount = useCallback(async () => {
+    if (!canAccessNav(role, 'requests')) return;
+
     try {
       const data = await inventoryService.getOverview();
       const reqPending = (data.requestItems || []).filter(
@@ -69,17 +65,27 @@ export default function Dashboard() {
     } catch {
       // Keep existing badge count on transient fetch error
     }
-  }, []);
+  }, [role]);
+
+  const triggerManualSync = () => {
+    setIsSyncing(true);
+    setRefreshTick((prev) => prev + 1);
+    setTimeout(() => setIsSyncing(false), 650);
+  };
+
+  useEffect(() => {
+    setActiveNav((prev) => (canAccessNav(role, prev) ? prev : getDefaultNavForRole(role)));
+    setMobileMenuOpen(false);
+  }, [role, user?.username]);
 
   useEffect(() => {
     refreshPendingCount();
   }, [refreshPendingCount, currentNav, refreshTick]);
 
-  // Trigger a data refresh when waking from sleep or switching back to the tab
   useEffect(() => {
     const handleWakeOrFocus = () => {
       if (document.visibilityState === 'visible') {
-        setRefreshTick((prev) => prev + 1);
+        refreshPendingCount();
       }
     };
 
@@ -90,137 +96,202 @@ export default function Dashboard() {
       document.removeEventListener('visibilitychange', handleWakeOrFocus);
       window.removeEventListener('focus', handleWakeOrFocus);
     };
-  }, []);
+  }, [refreshPendingCount]);
 
-  const renderRolePageContent = () => {
-    if (currentNav === 'inventory') {
-      return <InventoryManager key={`inv-${refreshTick}`} searchQuery={searchQuery} />;
-    }
+  const displayName = user?.name || user?.fullName || user?.username || 'Officer';
+  const formattedDate = new Intl.DateTimeFormat('en-PH', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(new Date());
 
-    if (currentNav === 'financial') {
-      return <FinancialManager key={`fin-${refreshTick}`} searchQuery={searchQuery} />;
-    }
+  const renderPageContent = () => {
+    const pageMap = {
+      inventory: <InventoryManager key={`inv-${refreshTick}`} searchQuery={searchQuery} />,
+      financial: <FinancialManager key={`fin-${refreshTick}`} searchQuery={searchQuery} />,
+      documents: <SecretariatLibrary key={`doc-${refreshTick}`} searchQuery={searchQuery} />,
+      settings: (
+        <AccountSettings
+          key={`settings-${refreshTick}`}
+          user={user}
+          updateUser={updateUser}
+        />
+      ),
+    };
 
-    if (currentNav === 'documents') {
-      return <SecretariatLibrary key={`doc-${refreshTick}`} searchQuery={searchQuery} />;
-    }
-
-    if (currentNav === 'requests' && role === 'OVERALL') {
-      return (
+    if (role === 'OVERALL') {
+      pageMap.requests = (
         <RequestsApproval
           key={`req-${refreshTick}`}
           searchQuery={searchQuery}
           onPendingCountChange={setPendingNotifCount}
         />
       );
-    }
-
-    if (currentNav === 'organizations' && role === 'OVERALL') {
-      return <OrganizationPage key={`org-${refreshTick}`} />;
-    }
-
-    if (currentNav === 'executive-directory' && role === 'OVERALL') {
-      return (
-        <OverallOnlyView
-          key={`exec-${refreshTick}`}
-          title="Executive Directory"
-          subtitle="OVERALL access view for Barangay Potrero youth executive officers."
-        />
-      );
-    }
-
-    if (currentNav === 'sk-chair' && role === 'OVERALL') {
-      return (
-        <OverallOnlyView
-          key={`sk-${refreshTick}`}
-          title="SK Chair"
-          subtitle="OVERALL access view for Sangguniang Kabataan Chair coordination."
-        />
-      );
+      pageMap.organizations = <OrganizationRoster key={`org-${refreshTick}`} />;
+      pageMap.roles = <RolesAccess key={`roles-${refreshTick}`} user={user} />;
     }
 
     if (currentNav === 'home' && role === 'OVERALL') {
       return (
-        <>
-          <section className="puyo-hero">
-            <img
-              src={puyoCommunityPhoto}
-              alt="Potrero United Youth Organization Assembly"
-              className="puyo-hero-bg"
-            />
-            <div className="puyo-hero-overlay" />
+        <div className="puyo-stage">
+          {/* Architectural Split Hero Showcase */}
+          <section className="puyo-showcase">
+            <div className="puyo-showcase-orb puyo-showcase-orb--one" aria-hidden="true" />
+            <div className="puyo-showcase-orb puyo-showcase-orb--two" aria-hidden="true" />
 
-            <div className="puyo-hero-content">
-              <div className="puyo-hero-kicker" />
-              <h1 className="puyo-hero-title">Create. Volunteer. Inspire.</h1>
-              <p className="puyo-hero-sub">
-                PUYO (Potrero United Youth Organization) is the mother organization of youth organizations in Barangay Potrero, bringing together different youth groups to promote unity, leadership, volunteerism, community involvement, and youth development.
+            <div className="puyo-showcase-left">
+              <div className="puyo-showcase-topstrip">
+                <span className="puyo-kicker-badge">
+                  <Sparkles size={13} />
+                  <span>Potrero United Youth Organization</span>
+                </span>
+                <span className="puyo-date-chip">
+                  <CalendarDays size={13} />
+                  <span>{formattedDate}</span>
+                </span>
+              </div>
+
+              <h1 className="puyo-showcase-title">
+                Mabuhay, <span className="puyo-gold-underline">{displayName}</span>
+              </h1>
+
+              <p className="puyo-showcase-lead">
+                Command center for PUYO finances, logistics inventory, member approvals, and
+                secretariat archives across Barangay Potrero.
               </p>
-            </div>
 
-            <div className="puyo-hero-right">
-              <div className="puyo-hero-photo-frame">
-                <img
-                  src={puyoCommunityPhoto}
-                  alt="PUYO Youth Leaders"
-                />
-                <span className="puyo-hero-photo-tag">PUYO Youth Leaders</span>
-              </div>
-
-              <div className="puyo-hero-stat">
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    marginBottom: 6,
-                    opacity: 0.85,
-                    fontSize: '0.75rem',
-                    fontWeight: 700,
-                  }}
+              {/* Integrated Command Dock */}
+              <div className="puyo-command-dock">
+                <button
+                  type="button"
+                  onClick={() => handleSelectNav('requests')}
+                  className="puyo-dock-btn puyo-dock-btn--primary"
                 >
-                  NETWORK
-                </div>
-                <div className="puyo-hero-stat-num">50</div>
-                <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>youth organizations</div>
-                <div style={{ fontSize: '0.74rem', opacity: 0.8, marginTop: 2 }}>
-                  One connected community
+                  <Clock size={15} />
+                  <span>Approvals</span>
+                  {pendingNotifCount > 0 && (
+                    <span className="puyo-dock-counter">{pendingNotifCount}</span>
+                  )}
+                  <ArrowUpRight size={14} />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleSelectNav('financial')}
+                  className="puyo-dock-btn"
+                >
+                  <Wallet size={15} />
+                  <span>Treasury</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleSelectNav('inventory')}
+                  className="puyo-dock-btn"
+                >
+                  <Package size={15} />
+                  <span>Inventory</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleSelectNav('documents')}
+                  className="puyo-dock-btn"
+                >
+                  <FolderKanban size={15} />
+                  <span>Records</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={triggerManualSync}
+                  className={`puyo-dock-sync ${isSyncing ? 'is-spinning' : ''}`}
+                  title="Sync workspace data"
+                  aria-label="Sync workspace data"
+                >
+                  <RefreshCw size={15} />
+                </button>
+              </div>
+            </div>
+
+            {/* Framed Community Portrait Card */}
+            <div className="puyo-showcase-right">
+              <div className="puyo-portrait-stack">
+                <div className="puyo-portrait-backplate" aria-hidden="true" />
+                <div className="puyo-portrait-card">
+                  <img
+                    src={puyoCommunityPhoto}
+                    alt="Potrero United Youth Organization community"
+                    className="puyo-portrait-img"
+                  />
+                  <div className="puyo-portrait-gradient" />
+
+                  <div className="puyo-portrait-overlay-top">
+                    <span className="puyo-access-pill">
+                      <ShieldCheck size={13} />
+                      <span>{role}</span>
+                    </span>
+                  </div>
+
+                  <div className="puyo-portrait-overlay-bottom">
+                    <div>
+                      <div className="puyo-portrait-location">Barangay Potrero, Malabon</div>
+                      <div className="puyo-portrait-caption">Youth Leadership &amp; Service</div>
+                    </div>
+                    <div className="puyo-pending-ring">
+                      <span className="puyo-pending-ring-val">{pendingNotifCount}</span>
+                      <span className="puyo-pending-ring-lbl">Queue</span>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
           </section>
 
-          <SummaryCards />
-
-          <MoneySnapshot />
-
-          <section className="puyo-grid-asym">
-            <RequestsApproval
-              searchQuery={searchQuery}
-              onPendingCountChange={setPendingNotifCount}
-            />
-            <InventoryOverview onOpenFullInventory={() => handleSelectNav('inventory')} />
+          {/* Financial Pulse */}
+          <section className="puyo-section-block">
+            <MoneySnapshot onNavigate={handleSelectNav} />
           </section>
 
-          <ReportsSection />
+          {/* Asymmetrical Operations Grid */}
+          <section className="puyo-asym-bento">
+            <div className="puyo-surface puyo-surface--gold-edge">
+              <RequestsApproval
+                searchQuery={searchQuery}
+                onPendingCountChange={setPendingNotifCount}
+                preview
+                onViewAll={() => handleSelectNav('requests')}
+              />
+            </div>
 
-          <DocumentsOverview onOpenLibrary={() => handleSelectNav('documents')} />
-        </>
+            <div className="puyo-surface puyo-surface--blue-edge">
+              <InventoryOverview
+                preview
+                onOpenInventory={() => handleSelectNav('inventory')}
+              />
+            </div>
+          </section>
+
+          {/* Secretariat Archive Strip */}
+          <section className="puyo-surface puyo-surface--emerald-edge">
+            <DocumentsOverview onNavigate={handleSelectNav} />
+          </section>
+        </div>
       );
     }
 
-    const fallbackNav = getDefaultNavForRole(role);
-    if (fallbackNav === 'inventory') {
-      return <InventoryManager key={`inv-fallback-${refreshTick}`} searchQuery={searchQuery} />;
-    }
-    if (fallbackNav === 'financial') {
-      return <FinancialManager key={`fin-fallback-${refreshTick}`} searchQuery={searchQuery} />;
-    }
-    return <SecretariatLibrary key={`doc-fallback-${refreshTick}`} searchQuery={searchQuery} />;
+    return pageMap[currentNav] || pageMap[getDefaultNavForRole(role)] || pageMap.documents;
   };
 
   return (
     <div className={`puyo-shell ${mobileMenuOpen ? 'puyo-mobile-nav-open' : ''}`}>
+      <div
+        className="puyo-mobile-backdrop"
+        onClick={() => setMobileMenuOpen(false)}
+        aria-hidden="true"
+      />
+
       <Sidebar
         activeNav={currentNav}
         onSelectNav={handleSelectNav}
@@ -241,7 +312,7 @@ export default function Dashboard() {
           onToggleMobileMenu={() => setMobileMenuOpen((prev) => !prev)}
         />
 
-        {renderRolePageContent()}
+        {renderPageContent()}
       </main>
     </div>
   );

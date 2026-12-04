@@ -6,15 +6,12 @@ export const ROLE_NAV_MAP = {
     'requests',
     'documents',
     'organizations',
-    'executive-directory',
-    'sk-chair',
-    'reports',
     'roles',
     'settings',
   ],
-  OPERATIONS: ['inventory'],
-  FINANCIAL: ['financial'],
-  SECRETARIAT: ['documents'],
+  OPERATIONS: ['inventory', 'settings'],
+  FINANCIAL: ['financial', 'settings'],
+  SECRETARIAT: ['documents', 'settings'],
 };
 
 export function normalizeRole(rawRole) {

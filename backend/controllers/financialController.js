@@ -1,11 +1,16 @@
 import fs from 'fs';
 import path from 'path';
 import db from '../config/db.js';
-import { EVIDENCE_UPLOAD_DIR } from '../middleware/evidenceUpload.js';
+import {
+  EVIDENCE_UPLOAD_DIR,
+  LEGACY_EVIDENCE_UPLOAD_DIR,
+} from '../middleware/evidenceUpload.js';
 
 const GENERAL_LABEL = 'General / Org-wide';
 const VALID_FLOW_TYPES = ['income', 'outcome'];
 const VALID_CATEGORIES = ['solicitation', 'donation', 'inbound', 'purchase', 'outbound'];
+const EVIDENCE_URL_PREFIX = '/uploads/financialevidence/';
+const LEGACY_EVIDENCE_URL_PREFIX = '/uploads/financial-evidence/';
 
 function resolveProjectAndScope(rawScope, rawProjectName) {
   const scope = String(rawScope || 'project').toLowerCase().trim();
@@ -34,9 +39,17 @@ function normalizeRecordDate(rawDate) {
 
 function removeEvidenceFile(evidencePath) {
   if (!evidencePath) return;
-  const filename = path.basename(String(evidencePath));
+  const storedPath = String(evidencePath);
+  const uploadDirectory = storedPath.startsWith(LEGACY_EVIDENCE_URL_PREFIX)
+    ? LEGACY_EVIDENCE_UPLOAD_DIR
+    : storedPath.startsWith(EVIDENCE_URL_PREFIX)
+      ? EVIDENCE_UPLOAD_DIR
+      : null;
+  if (!uploadDirectory) return;
+
+  const filename = path.basename(storedPath);
   if (!filename) return;
-  const fullPath = path.join(EVIDENCE_UPLOAD_DIR, filename);
+  const fullPath = path.join(uploadDirectory, filename);
   if (fs.existsSync(fullPath)) {
     fs.unlink(fullPath, () => {});
   }
@@ -182,7 +195,7 @@ export async function getFinancialOverview(req, res) {
 }
 
 export async function createFinancialRecord(req, res) {
-  const evidencePath = req.file ? `/uploads/financial-evidence/${req.file.filename}` : '';
+  const evidencePath = req.file ? `${EVIDENCE_URL_PREFIX}${req.file.filename}` : '';
   const { error, value } = validateAndCleanRow({
     ...req.body,
     evidence_path: evidencePath,
@@ -246,7 +259,7 @@ export async function createFinancialRecordsBatch(req, res) {
   const filesByField = new Map();
   if (Array.isArray(req.files)) {
     for (const file of req.files) {
-      filesByField.set(file.fieldname, `/uploads/financial-evidence/${file.filename}`);
+      filesByField.set(file.fieldname, `${EVIDENCE_URL_PREFIX}${file.filename}`);
     }
   }
 
@@ -280,8 +293,9 @@ export async function createFinancialRecordsBatch(req, res) {
     cleanedRows.push(value);
   }
 
-  const conn = await db.getConnection();
+  let conn;
   try {
+    conn = await db.getConnection();
     await conn.beginTransaction();
 
     const insertedIds = [];
@@ -318,21 +332,27 @@ export async function createFinancialRecordsBatch(req, res) {
       message: `${insertedIds.length} financial entry(ies) saved`,
     });
   } catch (err) {
-    await conn.rollback();
+    if (conn) {
+      try {
+        await conn.rollback();
+      } catch (rollbackError) {
+        console.error('createFinancialRecordsBatch rollback error:', rollbackError);
+      }
+    }
     for (const p of filesByField.values()) removeEvidenceFile(p);
     console.error('createFinancialRecordsBatch error:', err);
     res.status(500).json({
       message: err?.sqlMessage || err?.message || 'Failed to save batch financial entries',
     });
   } finally {
-    conn.release();
+    if (conn) conn.release();
   }
 }
 
 export async function updateFinancialRecord(req, res) {
   const recordId = Number(req.params.id);
   if (!Number.isInteger(recordId) || recordId <= 0) {
-    if (req.file) removeEvidenceFile(`/uploads/financial-evidence/${req.file.filename}`);
+    if (req.file) removeEvidenceFile(`${EVIDENCE_URL_PREFIX}${req.file.filename}`);
     return res.status(400).json({ message: 'Invalid financial record ID' });
   }
 
@@ -343,12 +363,12 @@ export async function updateFinancialRecord(req, res) {
       [recordId]
     );
     if (existingRows.length === 0) {
-      if (req.file) removeEvidenceFile(`/uploads/financial-evidence/${req.file.filename}`);
+      if (req.file) removeEvidenceFile(`${EVIDENCE_URL_PREFIX}${req.file.filename}`);
       return res.status(404).json({ message: 'Financial record not found' });
     }
     existingRow = existingRows[0];
   } catch (err) {
-    if (req.file) removeEvidenceFile(`/uploads/financial-evidence/${req.file.filename}`);
+    if (req.file) removeEvidenceFile(`${EVIDENCE_URL_PREFIX}${req.file.filename}`);
     console.error('updateFinancialRecord lookup error:', err);
     return res.status(500).json({
       message: err?.sqlMessage || err?.message || 'Failed to find financial record',
@@ -360,7 +380,7 @@ export async function updateFinancialRecord(req, res) {
 
   let nextEvidencePath = existingRow.evidence_path || '';
   if (req.file) {
-    nextEvidencePath = `/uploads/financial-evidence/${req.file.filename}`;
+    nextEvidencePath = `${EVIDENCE_URL_PREFIX}${req.file.filename}`;
   } else if (removeExistingEvidence) {
     nextEvidencePath = '';
   }
@@ -371,7 +391,7 @@ export async function updateFinancialRecord(req, res) {
   });
 
   if (error) {
-    if (req.file) removeEvidenceFile(`/uploads/financial-evidence/${req.file.filename}`);
+    if (req.file) removeEvidenceFile(`${EVIDENCE_URL_PREFIX}${req.file.filename}`);
     return res.status(400).json({ message: error });
   }
 
@@ -427,7 +447,7 @@ export async function updateFinancialRecord(req, res) {
       message: 'Financial record updated',
     });
   } catch (err) {
-    if (req.file) removeEvidenceFile(`/uploads/financial-evidence/${req.file.filename}`);
+    if (req.file) removeEvidenceFile(`${EVIDENCE_URL_PREFIX}${req.file.filename}`);
     console.error('updateFinancialRecord error:', err);
     res.status(500).json({
       message: err?.sqlMessage || err?.message || 'Failed to update financial record',

@@ -1,11 +1,26 @@
+import { getStoredAuthToken } from '../context/AuthContext';
+
 const RAW_API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 const CLEAN_BASE = String(RAW_API_URL).trim().replace(/\/+$/, '');
 const API_BASE = CLEAN_BASE.endsWith('/api') ? CLEAN_BASE : `${CLEAN_BASE}/api`;
-const ORIGIN_BASE = API_BASE.replace(/\/api$/, '');
+
+async function authFetch(url, options = {}) {
+  const token = getStoredAuthToken();
+  const headers = {
+    ...(options.headers || {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+  const res = await fetch(url, { ...options, headers });
+  if (res.status === 401) {
+    localStorage.removeItem('puyo_auth_session');
+    window.dispatchEvent(new Event('puyo-auth-expired'));
+  }
+  return res;
+}
 
 async function parseJson(res, url) {
   const text = await res.text();
-  let data = {};
+  let data;
   try {
     data = text ? JSON.parse(text) : {};
   } catch {
@@ -20,30 +35,33 @@ async function parseJson(res, url) {
 export const organizationService = {
   async getOfficers() {
     const url = `${API_BASE}/organization/officers`;
-    const res = await fetch(url);
+    const res = await authFetch(url);
     return parseJson(res, url);
   },
 
-  async addOfficer(formData) {
+  async addOfficer(payload) {
     const url = `${API_BASE}/organization/officers`;
-    const res = await fetch(url, { method: 'POST', body: formData });
+    const res = await authFetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
     return parseJson(res, url);
   },
 
-  async updateOfficer(id, formData) {
+  async updateOfficer(id, payload) {
     const url = `${API_BASE}/organization/officers/${id}`;
-    const res = await fetch(url, { method: 'PUT', body: formData });
+    const res = await authFetch(url, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
     return parseJson(res, url);
   },
 
   async deleteOfficer(id) {
     const url = `${API_BASE}/organization/officers/${id}`;
-    const res = await fetch(url, { method: 'DELETE' });
+    const res = await authFetch(url, { method: 'DELETE' });
     return parseJson(res, url);
-  },
-
-  getPhotoUrl(photoFilename) {
-    if (!photoFilename) return null;
-    return `${ORIGIN_BASE}/uploads/officers/${encodeURIComponent(photoFilename)}`;
   },
 };

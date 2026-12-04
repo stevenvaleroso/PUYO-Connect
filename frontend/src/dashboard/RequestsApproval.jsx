@@ -1,8 +1,13 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Check, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { ArrowRight, Check, X } from 'lucide-react';
 import { inventoryService } from '../services/inventoryService';
 
-export default function RequestsApproval({ searchQuery = '', onPendingCountChange }) {
+export default function RequestsApproval({
+  searchQuery = '',
+  onPendingCountChange,
+  preview = false,
+  onViewAll,
+}) {
   const [requestItems, setRequestItems] = useState([]);
   const [retrievalItems, setRetrievalItems] = useState([]);
   const [approvedQtyMap, setApprovedQtyMap] = useState({});
@@ -126,6 +131,86 @@ export default function RequestsApproval({ searchQuery = '', onPendingCountChang
       setFeedback({ type: 'error', text: err.message });
     }
   };
+
+  if (preview) {
+    const renderPreviewRows = (title, rows, isRetrieval) => (
+      <div style={{ display: 'grid', gap: 8 }}>
+        <h3 style={{ margin: 0, color: '#334155', fontSize: '0.82rem', fontWeight: 800 }}>
+          {title}
+        </h3>
+        {rows.length ? rows.slice(0, 2).map((row) => {
+          const isPending = String(row.status || '').toLowerCase() === 'pending';
+          const statusClass = row.status === 'approved'
+            ? 'pill-approved'
+            : row.status === 'rejected'
+              ? 'pill-risk'
+              : 'pill-pending';
+          const quantity = isRetrieval ? row.quantity : row.requested_qty;
+          const detail = `${row.item_name || 'Item'} · ${quantity || 0} ${row.unit || ''}`;
+
+          return (
+            <article
+              key={isRetrieval ? row.retrieval_item_id : row.request_item_id}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 10,
+                padding: '10px 12px',
+                border: '1px solid #e2e8f0',
+                borderRadius: 12,
+                background: '#f8fafc',
+              }}
+            >
+              <div style={{ minWidth: 0 }}>
+                <div style={{ color: '#0f172a', fontSize: '0.84rem', fontWeight: 750, overflowWrap: 'anywhere' }}>
+                  {row.project_name || 'Organization request'}
+                </div>
+                <div style={{ color: '#64748b', fontSize: '0.74rem', marginTop: 3 }}>
+                  {detail}
+                </div>
+              </div>
+              <span className={`puyo-pill ${statusClass}`}>
+                {isPending ? 'Pending' : row.status}
+              </span>
+            </article>
+          );
+        }) : (
+          <p className="puyo-section-sub" style={{ margin: 0 }}>No items to preview.</p>
+        )}
+      </div>
+    );
+
+    return (
+      <section className="puyo-card">
+        <div className="puyo-section-head">
+          <div>
+            <h2 className="puyo-section-title">Requests &amp; returns</h2>
+            <p className="puyo-section-sub">
+              {totalPendingNotifications} item{totalPendingNotifications === 1 ? '' : 's'} awaiting review
+            </p>
+          </div>
+          <button type="button" className="puyo-link-btn" onClick={onViewAll}>
+            Review all <ArrowRight size={14} />
+          </button>
+        </div>
+
+        {feedback && (
+          <p role="status" style={{ margin: '0 0 10px', color: '#991b1b', fontSize: '0.84rem' }}>
+            {feedback.text}
+          </p>
+        )}
+        {loading ? (
+          <p className="puyo-section-sub">Loading requests...</p>
+        ) : (
+          <div style={{ display: 'grid', gap: 16 }}>
+            {renderPreviewRows('Requests', filteredRequests, false)}
+            {renderPreviewRows('Returns', filteredRetrievals, true)}
+          </div>
+        )}
+      </section>
+    );
+  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>

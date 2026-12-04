@@ -2,14 +2,16 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
-import path from 'path';
 import db from './config/db.js';
 import authRoutes from './routes/authRoutes.js';
 import inventoryRoutes from './routes/inventoryRoutes.js';
-import financialRoutes from './routes/financialRoutes.js';
-import documentRoutes from './routes/documentRoutes.js';
+import financialRoutes from './routes/financialroutes.js';
+import documentRoutes, { SECRETARIAT_UPLOAD_DIR } from './routes/documentRoutes.js';
 import organizationRoutes from './routes/organizationRoutes.js';
-import { EVIDENCE_UPLOAD_DIR } from './middleware/evidenceUpload.js';
+import {
+  EVIDENCE_UPLOAD_DIR,
+  LEGACY_EVIDENCE_UPLOAD_DIR,
+} from './middleware/evidenceUpload.js';
 import { requireAuth, requireRoles } from './middleware/authMiddleware.js';
 
 dotenv.config();
@@ -43,9 +45,9 @@ app.use(
 );
 
 app.use(express.json());
-app.use('/uploads/financial-evidence', express.static(EVIDENCE_UPLOAD_DIR));
-app.use('/uploads/secretariat', express.static(path.resolve('uploads/secretariat')));
-app.use('/uploads/officers', express.static(path.resolve('uploads/officers')));
+app.use('/uploads/financialevidence', express.static(EVIDENCE_UPLOAD_DIR));
+app.use('/uploads/financial-evidence', express.static(LEGACY_EVIDENCE_UPLOAD_DIR));
+app.use('/uploads/secretariat', express.static(SECRETARIAT_UPLOAD_DIR));
 
 app.get('/', (req, res) => {
   res.json({

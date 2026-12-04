@@ -6,7 +6,7 @@ import puyoCoverPhoto from '../assets/puyocover.jpg';
 import puyoLogo from '../assets/puyologo.jpg';
 
 export default function LoginPage({ onLoginSuccess }) {
-  const { login } = useAuth();
+  const { login, authNotice } = useAuth();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -302,7 +302,7 @@ export default function LoginPage({ onLoginSuccess }) {
               </div>
             </label>
 
-            {error && (
+            {(error || authNotice) && (
               <div
                 style={{
                   padding: '10px 12px',
@@ -314,7 +314,7 @@ export default function LoginPage({ onLoginSuccess }) {
                   fontWeight: 700,
                 }}
               >
-                {error}
+                {error || authNotice}
               </div>
             )}
 

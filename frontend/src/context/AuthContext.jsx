@@ -19,6 +19,7 @@ export function getStoredAuthToken() {
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(() => readSavedSession());
+  const [authNotice, setAuthNotice] = useState('');
 
   const login = async (username, password) => {
     const baseUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/+$/, '');
@@ -34,6 +35,7 @@ export function AuthProvider({ children }) {
     const nextSession = { token: data.token, user: data.user };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(nextSession));
     setSession(nextSession);
+    setAuthNotice('');
     return data.user;
   };
 
@@ -42,20 +44,34 @@ export function AuthProvider({ children }) {
     setSession(null);
   }, []);
 
+  const updateUser = useCallback((user) => {
+    const current = readSavedSession();
+    if (!current) return;
+    const nextSession = { ...current, user: { ...current.user, ...user } };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(nextSession));
+    setSession(nextSession);
+  }, []);
+
   useEffect(() => {
-    const handleAuthExpired = () => logout();
+    const handleAuthExpired = () => {
+      localStorage.removeItem(STORAGE_KEY);
+      setSession(null);
+      setAuthNotice('Your sign-in session is no longer valid. Sign in again, then retry the upload.');
+    };
     window.addEventListener('puyo-auth-expired', handleAuthExpired);
     return () => window.removeEventListener('puyo-auth-expired', handleAuthExpired);
-  }, [logout]);
+  }, []);
 
   const value = useMemo(
     () => ({
       user: session?.user || null,
       token: session?.token || null,
+      authNotice,
       login,
       logout,
+      updateUser,
     }),
-    [session, logout]
+    [session, authNotice, logout, updateUser]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

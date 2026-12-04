@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { ArrowRight } from 'lucide-react';
 import { inventoryService } from '../services/inventoryService';
 
-export default function InventoryOverview() {
+export default function InventoryOverview({ preview = false, onOpenInventory }) {
   const [data, setData] = useState({
     items: [],
     pendingRequestCount: 0,
@@ -47,6 +48,61 @@ export default function InventoryOverview() {
       <div className="puyo-card" style={{ color: '#991b1b', background: '#fef2f2' }}>
         {error}
       </div>
+    );
+  }
+
+  if (preview) {
+    const previewItems = data.items.slice(0, 2);
+
+    return (
+      <section className="puyo-card">
+        <div className="puyo-section-head">
+          <div>
+            <h2 className="puyo-section-title">Inventory</h2>
+            <p className="puyo-section-sub">
+              {data.items.length} item{data.items.length === 1 ? '' : 's'} tracked
+              {' · '}{data.pendingNotificationsCount} pending review
+            </p>
+          </div>
+          <button type="button" className="puyo-link-btn" onClick={onOpenInventory}>
+            View all <ArrowRight size={14} />
+          </button>
+        </div>
+
+        {previewItems.length ? (
+          <div style={{ display: 'grid', gap: 10 }}>
+            {previewItems.map((item) => (
+              <article
+                key={item.id}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                  padding: '12px 14px',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: 14,
+                  background: '#f8fafc',
+                }}
+              >
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ color: '#0f172a', fontSize: '0.86rem', fontWeight: 750, overflowWrap: 'anywhere' }}>
+                    {item.name}
+                  </div>
+                  <div style={{ color: '#64748b', fontSize: '0.74rem', marginTop: 3 }}>
+                    {item.sku} · {item.storage_location || 'Main Storage Room'}
+                  </div>
+                </div>
+                <strong style={{ color: '#1649b8', fontSize: '0.84rem', whiteSpace: 'nowrap' }}>
+                  {item.total_quantity} {item.unit}
+                </strong>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <p className="puyo-section-sub">No inventory items found.</p>
+        )}
+      </section>
     );
   }
 

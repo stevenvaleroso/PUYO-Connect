@@ -8,9 +8,6 @@ import {
   ClipboardCheck,
   FileText,
   UsersRound,
-  UserCheck,
-  Award,
-  FileBarChart2,
   ShieldCheck,
   Settings,
 } from 'lucide-react';
@@ -22,9 +19,6 @@ const COMMUNITY_LINKS = [
   { id: 'requests', label: 'Requests', icon: ClipboardCheck, dynamicBadge: true },
   { id: 'documents', label: 'Documents', icon: FileText },
   { id: 'organizations', label: 'Our organizations', icon: UsersRound },
-  { id: 'executive-directory', label: 'Executive Directory', icon: UserCheck },
-  { id: 'sk-chair', label: 'SK Chair', icon: Award },
-  { id: 'reports', label: 'Reports & PDFs', icon: FileBarChart2 },
 ];
 
 const MANAGE_LINKS = [

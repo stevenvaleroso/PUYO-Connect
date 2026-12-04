@@ -7,11 +7,8 @@ const TITLES = {
   requests: 'Requests & Approvals',
   documents: 'Organization Documents',
   organizations: 'Partner Organizations',
-  'executive-directory': 'Executive Directory',
-  'sk-chair': 'SK Chair',
-  reports: 'Reports & PDFs',
   roles: 'Roles & Access',
-  settings: 'System Settings',
+  settings: 'Account Settings',
 };
 
 export default function DashboardHeader({

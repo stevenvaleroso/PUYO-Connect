@@ -1,56 +1,32 @@
-import fs from 'fs';
-import path from 'path';
 import db from '../config/db.js';
-import { OFFICER_UPLOAD_DIR } from '../config/uploadPaths.js';
 
 // ==================================================
 // CONFIGURATION
 // ==================================================
 
 const TABLE = 'organization_officers';
-const UPLOAD_DIR = OFFICER_UPLOAD_DIR;
 
 // ==================================================
 // HELPER FUNCTIONS
 // ==================================================
 
-function clampNum(value, min, max, fallback) {
-  const num = Number(value);
-
-  if (!Number.isFinite(num)) {
-    return fallback;
-  }
-
-  return Math.min(max, Math.max(min, num));
-}
-
 function normalizeGroup(value) {
-  return String(value || 'PUYO').trim().toUpperCase() === 'SK'
-    ? 'SK'
-    : 'PUYO';
+  const group = String(value || 'PUYO').trim().toUpperCase();
+  return ['PUYO_EXECUTIVE', 'PROGRAM_COMMITTEE', 'JR_ADVISER', 'SK'].includes(group)
+    ? group
+    : 'PUYO_EXECUTIVE';
 }
 
 function normalizeText(value) {
+  return String(value || '').trim();
+}
+
+function normalizePosition(value) {
   return String(value || '').trim().toUpperCase();
 }
 
-function getPhotoPath(filename) {
-  if (!filename) return null;
-
-  const safeFilename = path.basename(filename);
-  return path.join(UPLOAD_DIR, safeFilename);
-}
-
-function removePhoto(filename) {
-  try {
-    const photoPath = getPhotoPath(filename);
-
-    if (photoPath && fs.existsSync(photoPath)) {
-      fs.unlinkSync(photoPath);
-    }
-  } catch (error) {
-    console.error('Photo deletion error:', error.message);
-  }
+function normalizeCommitteeName(value) {
+  return String(value || '').trim();
 }
 
 function sendDatabaseError(res, operation, error) {
@@ -76,17 +52,10 @@ export async function listOfficers(req, res) {
         id,
         officer_name,
         position_title,
-        photo_filename,
-        sort_order,
         roster_group,
-        photo_scale,
-        photo_pos_x,
-        photo_pos_y,
-        frame_size
+        committee_name
       FROM ${TABLE}
-      ORDER BY
-        sort_order ASC,
-        id ASC
+      ORDER BY id ASC
     `;
 
     const [rows] = await db.query(sql);
@@ -127,13 +96,8 @@ export async function getOfficer(req, res) {
         id,
         officer_name,
         position_title,
-        photo_filename,
-        sort_order,
         roster_group,
-        photo_scale,
-        photo_pos_x,
-        photo_pos_y,
-        frame_size
+        committee_name
        FROM ${TABLE}
        WHERE id = ?
        LIMIT 1`,
@@ -164,71 +128,47 @@ export async function getOfficer(req, res) {
 
 export async function createOfficer(req, res) {
   const officerName = normalizeText(req.body.officer_name);
-  const positionTitle = normalizeText(req.body.position_title);
+  const positionTitle = normalizePosition(req.body.position_title);
+  const rosterGroup = normalizeGroup(req.body.roster_group);
+  const committeeName =
+    rosterGroup === 'PROGRAM_COMMITTEE'
+      ? normalizeCommitteeName(req.body.committee_name)
+      : null;
 
   if (!officerName || !positionTitle) {
-    if (req.file) removePhoto(req.file.filename);
-
     return res.status(400).json({
       success: false,
       message: 'Officer name and position are required.',
     });
   }
+  if (rosterGroup === 'PROGRAM_COMMITTEE' && !committeeName) {
+    return res.status(400).json({
+      success: false,
+      message: 'A committee name is required for committee officers.',
+    });
+  }
+  if (committeeName && committeeName.length > 120) {
+    return res.status(400).json({
+      success: false,
+      message: 'Committee names cannot exceed 120 characters.',
+    });
+  }
 
   try {
-    const photoFilename = req.file
-      ? req.file.filename
-      : null;
-
-    const rosterGroup = normalizeGroup(req.body.roster_group);
-
-    const photoScale = clampNum(
-      req.body.photo_scale,
-      0.5,
-      2.5,
-      1
-    );
-
-    const photoPosX = Math.round(
-      clampNum(req.body.photo_pos_x, 0, 100, 50)
-    );
-
-    const photoPosY = Math.round(
-      clampNum(req.body.photo_pos_y, 0, 100, 50)
-    );
-
-    const frameSize = Math.round(
-      clampNum(req.body.frame_size, 96, 200, 128)
-    );
-
-    const sortOrder = Math.round(
-      clampNum(req.body.sort_order, 1, 9999, 99)
-    );
-
     const [result] = await db.query(
       `INSERT INTO ${TABLE}
       (
         officer_name,
         position_title,
-        photo_filename,
-        sort_order,
         roster_group,
-        photo_scale,
-        photo_pos_x,
-        photo_pos_y,
-        frame_size
+        committee_name
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      VALUES (?, ?, ?, ?)`,
       [
         officerName,
         positionTitle,
-        photoFilename,
-        sortOrder,
         rosterGroup,
-        photoScale,
-        photoPosX,
-        photoPosY,
-        frameSize,
+        committeeName,
       ]
     );
 
@@ -239,8 +179,6 @@ export async function createOfficer(req, res) {
     });
 
   } catch (error) {
-    if (req.file) removePhoto(req.file.filename);
-
     return sendDatabaseError(res, 'Failed to add officer', error);
   }
 }
@@ -254,8 +192,6 @@ export async function updateOfficer(req, res) {
   const id = Number(req.params.id);
 
   if (!Number.isInteger(id) || id <= 0) {
-    if (req.file) removePhoto(req.file.filename);
-
     return res.status(400).json({
       success: false,
       message: 'Invalid officer ID.',
@@ -263,11 +199,9 @@ export async function updateOfficer(req, res) {
   }
 
   const officerName = normalizeText(req.body.officer_name);
-  const positionTitle = normalizeText(req.body.position_title);
+  const positionTitle = normalizePosition(req.body.position_title);
 
   if (!officerName || !positionTitle) {
-    if (req.file) removePhoto(req.file.filename);
-
     return res.status(400).json({
       success: false,
       message: 'Officer name and position are required.',
@@ -284,8 +218,6 @@ export async function updateOfficer(req, res) {
     );
 
     if (rows.length === 0) {
-      if (req.file) removePhoto(req.file.filename);
-
       return res.status(404).json({
         success: false,
         message: 'Officer not found.',
@@ -294,68 +226,47 @@ export async function updateOfficer(req, res) {
 
     const existing = rows[0];
 
-    const nextPhoto = req.file
-      ? req.file.filename
-      : existing.photo_filename;
-
     const nextGroup = req.body.roster_group
       ? normalizeGroup(req.body.roster_group)
       : existing.roster_group;
+    const submittedCommitteeName =
+      req.body.committee_name !== undefined
+        ? req.body.committee_name
+        : existing.committee_name;
+    const nextCommitteeName =
+      nextGroup === 'PROGRAM_COMMITTEE'
+        ? normalizeCommitteeName(submittedCommitteeName)
+        : null;
 
-    const nextScale = req.body.photo_scale !== undefined
-      ? clampNum(req.body.photo_scale, 0.5, 2.5, existing.photo_scale)
-      : existing.photo_scale;
-
-    const nextPosX = req.body.photo_pos_x !== undefined
-      ? Math.round(clampNum(req.body.photo_pos_x, 0, 100, existing.photo_pos_x))
-      : existing.photo_pos_x;
-
-    const nextPosY = req.body.photo_pos_y !== undefined
-      ? Math.round(clampNum(req.body.photo_pos_y, 0, 100, existing.photo_pos_y))
-      : existing.photo_pos_y;
-
-    const nextFrameSize = req.body.frame_size !== undefined
-      ? Math.round(clampNum(req.body.frame_size, 96, 200, existing.frame_size))
-      : existing.frame_size;
-
-    const nextSortOrder = req.body.sort_order !== undefined
-      ? Math.round(clampNum(req.body.sort_order, 1, 9999, existing.sort_order))
-      : existing.sort_order;
+    if (nextGroup === 'PROGRAM_COMMITTEE' && !nextCommitteeName) {
+      return res.status(400).json({
+        success: false,
+        message: 'A committee name is required for committee officers.',
+      });
+    }
+    if (nextCommitteeName && nextCommitteeName.length > 120) {
+      return res.status(400).json({
+        success: false,
+        message: 'Committee names cannot exceed 120 characters.',
+      });
+    }
 
     await db.query(
       `UPDATE ${TABLE}
        SET
         officer_name = ?,
         position_title = ?,
-        photo_filename = ?,
-        sort_order = ?,
         roster_group = ?,
-        photo_scale = ?,
-        photo_pos_x = ?,
-        photo_pos_y = ?,
-        frame_size = ?
+        committee_name = ?
        WHERE id = ?`,
       [
         officerName,
         positionTitle,
-        nextPhoto,
-        nextSortOrder,
         nextGroup,
-        nextScale,
-        nextPosX,
-        nextPosY,
-        nextFrameSize,
+        nextCommitteeName,
         id,
       ]
     );
-
-    if (
-      req.file &&
-      existing.photo_filename &&
-      existing.photo_filename !== nextPhoto
-    ) {
-      removePhoto(existing.photo_filename);
-    }
 
     return res.status(200).json({
       success: true,
@@ -363,8 +274,6 @@ export async function updateOfficer(req, res) {
     });
 
   } catch (error) {
-    if (req.file) removePhoto(req.file.filename);
-
     return sendDatabaseError(res, 'Failed to update officer', error);
   }
 }
@@ -386,7 +295,7 @@ export async function deleteOfficer(req, res) {
 
   try {
     const [rows] = await db.query(
-      `SELECT id, photo_filename
+      `SELECT id
        FROM ${TABLE}
        WHERE id = ?
        LIMIT 1`,
@@ -405,8 +314,6 @@ export async function deleteOfficer(req, res) {
        WHERE id = ?`,
       [id]
     );
-
-    removePhoto(rows[0].photo_filename);
 
     return res.status(200).json({
       success: true,

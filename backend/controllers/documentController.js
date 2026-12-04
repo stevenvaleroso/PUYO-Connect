@@ -1,6 +1,25 @@
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
 import db from '../config/db.js';
+
+const SECRETARIAT_UPLOAD_DIR = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '..',
+  'uploads',
+  'secretariat'
+);
+
+async function removeFailedUpload(filePath) {
+  if (!filePath) return;
+  try {
+    await fs.promises.unlink(filePath);
+  } catch (error) {
+    if (error.code !== 'ENOENT') {
+      console.error('Failed to clean up uploaded document:', error);
+    }
+  }
+}
 
 export async function listDocuments(req, res) {
   try {
@@ -52,6 +71,7 @@ export async function uploadDocument(req, res) {
   } = req.body;
 
   if (!String(title).trim() || !String(issued_by).trim()) {
+    await removeFailedUpload(req.file.path);
     return res.status(400).json({ message: 'Document title and issued/prepared by are required.' });
   }
 
@@ -74,9 +94,9 @@ export async function uploadDocument(req, res) {
         String(issued_by).trim(),
         cleanDate,
         String(summary || '').trim(),
-        req.file.originalname,
+        String(req.file.originalname || '').slice(0, 255),
         req.file.filename,
-        req.file.mimetype,
+        String(req.file.mimetype || '').slice(0, 120),
         Number(req.file.size) || 0,
       ]
     );
@@ -87,7 +107,10 @@ export async function uploadDocument(req, res) {
     });
   } catch (err) {
     console.error('uploadDocument error:', err);
-    res.status(500).json({ message: 'Failed to save document record' });
+    await removeFailedUpload(req.file.path);
+    res.status(500).json({
+      message: err?.sqlMessage || err?.message || 'Failed to save document record',
+    });
   }
 }
 
@@ -110,7 +133,10 @@ export async function deleteDocument(req, res) {
     await db.query(`DELETE FROM secretariat_documents WHERE id = ?`, [docId]);
 
     if (doc.stored_filename) {
-      const diskPath = path.resolve('uploads/secretariat', doc.stored_filename);
+      const diskPath = path.join(
+        SECRETARIAT_UPLOAD_DIR,
+        path.basename(doc.stored_filename)
+      );
       if (fs.existsSync(diskPath)) {
         fs.unlinkSync(diskPath);
       }

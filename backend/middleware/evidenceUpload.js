@@ -1,8 +1,11 @@
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
 import multer from 'multer';
 
-export const EVIDENCE_UPLOAD_DIR = path.resolve('uploads/financial-evidence');
+const backendDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+export const EVIDENCE_UPLOAD_DIR = path.join(backendDirectory, 'uploads', 'financialevidence');
+export const LEGACY_EVIDENCE_UPLOAD_DIR = path.join(backendDirectory, 'uploads', 'financial-evidence');
 fs.mkdirSync(EVIDENCE_UPLOAD_DIR, { recursive: true });
 
 const ALLOWED_MIME = new Set([

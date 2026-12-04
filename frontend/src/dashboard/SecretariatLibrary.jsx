@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   FileText,
   Upload,
@@ -41,6 +41,19 @@ const cardStyle = {
   border: '1px solid #e2e8f0',
 };
 
+function getInitialForm(docType = 'Memo') {
+  return {
+    doc_code: '',
+    title: '',
+    doc_type: docType,
+    project_or_committee: 'General Secretariat',
+    issued_by: '',
+    document_date: new Date().toISOString().slice(0, 10),
+    summary: '',
+    file: null,
+  };
+}
+
 function formatFileSize(bytes) {
   const num = Number(bytes) || 0;
   if (num < 1024) return `${num} B`;
@@ -49,23 +62,15 @@ function formatFileSize(bytes) {
 }
 
 export default function SecretariatLibrary() {
+  const fileInputRef = useRef(null);
+
   const [documents, setDocuments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [feedback, setFeedback] = useState(null);
   const [activeType, setActiveType] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
-
-  const [form, setForm] = useState({
-    doc_code: '',
-    title: '',
-    doc_type: 'Memo',
-    project_or_committee: 'General Secretariat',
-    issued_by: '',
-    document_date: new Date().toISOString().slice(0, 10),
-    summary: '',
-    file: null,
-  });
+  const [form, setForm] = useState(() => getInitialForm('Memo'));
 
   const loadLibrary = async (typeFilter = activeType, queryText = searchQuery) => {
     setLoading(true);
@@ -91,12 +96,17 @@ export default function SecretariatLibrary() {
     loadLibrary(activeType, searchQuery);
   };
 
+  const handleFileChange = (e) => {
+    const selectedFile = e.target.files?.[0] || null;
+    setForm((prev) => ({ ...prev, file: selectedFile }));
+  };
+
   const handleUpload = async (e) => {
     e.preventDefault();
     setFeedback(null);
 
     if (!form.file) {
-      setFeedback({ type: 'error', text: 'Select a document file before uploading.' });
+      setFeedback({ type: 'error', text: 'Select a document or image file before uploading.' });
       return;
     }
 
@@ -108,25 +118,26 @@ export default function SecretariatLibrary() {
     payload.append('issued_by', form.issued_by.trim());
     payload.append('document_date', form.document_date);
     payload.append('summary', form.summary.trim());
-    payload.append('file', form.file);
+    payload.append('file', form.file, form.file.name);
 
     setUploading(true);
     try {
-      await documentService.uploadDocument(payload);
-      setFeedback({ type: 'success', text: 'Secretariat document added to the library.' });
-      setForm({
-        doc_code: '',
-        title: '',
-        doc_type: form.doc_type,
-        project_or_committee: 'General Secretariat',
-        issued_by: '',
-        document_date: new Date().toISOString().slice(0, 10),
-        summary: '',
-        file: null,
+      const result = await documentService.uploadDocument(payload);
+      setFeedback({
+        type: 'success',
+        text: result?.message || 'Secretariat document added to the library.',
       });
+      setForm(getInitialForm(form.doc_type));
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
       await loadLibrary(activeType, searchQuery);
     } catch (err) {
-      setFeedback({ type: 'error', text: err?.message || 'Upload failed.' });
+      console.error('Secretariat upload failed:', err);
+      setFeedback({
+        type: 'error',
+        text: err?.message || 'Upload failed. Check your connection, login session, or file type.',
+      });
     } finally {
       setUploading(false);
     }
@@ -144,8 +155,7 @@ export default function SecretariatLibrary() {
   };
 
   const countsByType = useMemo(() => {
-    const map = { All: documents.length };
-    return map;
+    return { All: documents.length };
   }, [documents]);
 
   return (
@@ -318,10 +328,11 @@ export default function SecretariatLibrary() {
             <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.76rem', fontWeight: 700 }}>
               Attach File (PDF, DOC/DOCX, XLS/XLSX, PNG/JPG)
               <input
+                ref={fileInputRef}
                 type="file"
                 required
-                accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.png,.jpg,.jpeg"
-                onChange={(e) => setForm({ ...form, file: e.target.files?.[0] || null })}
+                accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.png,.jpg,.jpeg,image/png,image/jpeg"
+                onChange={handleFileChange}
                 style={inputStyle}
               />
             </label>
