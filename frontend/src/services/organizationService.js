@@ -3,6 +3,7 @@ import { getStoredAuthToken } from '../context/AuthContext';
 const RAW_API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 const CLEAN_BASE = String(RAW_API_URL).trim().replace(/\/+$/, '');
 const API_BASE = CLEAN_BASE.endsWith('/api') ? CLEAN_BASE : `${CLEAN_BASE}/api`;
+const UPLOADS_BASE = API_BASE.replace(/\/api$/, '');
 
 async function authFetch(url, options = {}) {
   const token = getStoredAuthToken();
@@ -57,6 +58,18 @@ export const organizationService = {
       body: JSON.stringify(payload),
     });
     return parseJson(res, url);
+  },
+
+  async uploadOfficerPhoto(id, file) {
+    const url = `${API_BASE}/organization/officers/${id}/photo`;
+    const formData = new FormData();
+    formData.append('photo', file);
+    const res = await authFetch(url, { method: 'POST', body: formData });
+    return parseJson(res, url);
+  },
+
+  getOfficerPhotoUrl(filename) {
+    return `${UPLOADS_BASE}/uploads/officers/${encodeURIComponent(filename)}`;
   },
 
   async deleteOfficer(id) {

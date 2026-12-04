@@ -7,7 +7,9 @@ import authRoutes from './routes/authRoutes.js';
 import inventoryRoutes from './routes/inventoryRoutes.js';
 import financialRoutes from './routes/financialroutes.js';
 import documentRoutes, { SECRETARIAT_UPLOAD_DIR } from './routes/documentRoutes.js';
-import organizationRoutes from './routes/organizationRoutes.js';
+import organizationRoutes, {
+  OFFICER_PHOTO_UPLOAD_DIR,
+} from './routes/organizationRoutes.js';
 import {
   EVIDENCE_UPLOAD_DIR,
   LEGACY_EVIDENCE_UPLOAD_DIR,
@@ -48,6 +50,7 @@ app.use(express.json());
 app.use('/uploads/financialevidence', express.static(EVIDENCE_UPLOAD_DIR));
 app.use('/uploads/financial-evidence', express.static(LEGACY_EVIDENCE_UPLOAD_DIR));
 app.use('/uploads/secretariat', express.static(SECRETARIAT_UPLOAD_DIR));
+app.use('/uploads/officers', express.static(OFFICER_PHOTO_UPLOAD_DIR));
 
 app.get('/', (req, res) => {
   res.json({
