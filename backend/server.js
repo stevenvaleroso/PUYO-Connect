@@ -5,7 +5,7 @@ import dotenv from 'dotenv';
 import db from './config/db.js';
 import authRoutes from './routes/authRoutes.js';
 import inventoryRoutes from './routes/inventoryRoutes.js';
-import financialRoutes from './routes/financialroutes.js';
+import financialRoutes from './routes/financialRoutes.js';
 import documentRoutes, { SECRETARIAT_UPLOAD_DIR } from './routes/documentRoutes.js';
 import organizationRoutes, {
   OFFICER_PHOTO_UPLOAD_DIR,
