@@ -1,6 +1,5 @@
-import React from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
-import { useAuth } from './AuthContext';
+import { useAuth } from '../context/AuthContext';
 import { canAccessSection, getHomePathForRole } from './roleAccess';
 
 export default function RoleRoute({ section }) {
