@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { getApiBaseUrl } from '../services/apiBaseUrl';
 
 const STORAGE_KEY = 'puyo_auth_session';
 const AuthContext = createContext(null);
@@ -13,11 +14,6 @@ function readSavedSession() {
   }
 }
 
-function buildApiBaseUrl() {
-  const rawBaseUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/+$/, '');
-  return rawBaseUrl.endsWith('/api') ? rawBaseUrl : `${rawBaseUrl}/api`;
-}
-
 export function getStoredAuthToken() {
   return readSavedSession()?.token || null;
 }
@@ -27,12 +23,22 @@ export function AuthProvider({ children }) {
   const [authNotice, setAuthNotice] = useState('');
 
   const login = async (username, password) => {
-    const baseUrl = buildApiBaseUrl();
-    const res = await fetch(`${baseUrl}/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password }),
-    });
+    const baseUrl = getApiBaseUrl();
+    let res;
+    try {
+      res = await fetch(`${baseUrl}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      });
+    } catch (error) {
+      if (error instanceof TypeError) {
+        throw new Error(
+          'Could not reach the backend. Check VITE_API_URL in Vercel and CLIENT_URL in Render, then redeploy both services.'
+        );
+      }
+      throw error;
+    }
     const data = await res.json();
     if (!res.ok || !data.success || !data.token || !data.user) {
       throw new Error(data.message || 'Sign in failed.');

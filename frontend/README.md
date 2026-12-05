@@ -1,5 +1,13 @@
 # React + Vite
 
+## Production API configuration
+
+In Vercel, set `VITE_API_URL` to the Render backend URL (for example,
+`https://your-service.onrender.com`; including `/api` is also supported), then
+redeploy the frontend. In Render, set `CLIENT_URL` to the deployed frontend
+origin, such as `https://puyo-connect.vercel.app`. For Vercel preview deployments,
+add their origins as a comma-separated list in `CLIENT_URL`.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:
