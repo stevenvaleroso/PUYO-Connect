@@ -63,7 +63,6 @@ const corsOptions = {
 };
 
 app.use(cors(corsOptions));
-app.options('*', cors(corsOptions));
 
 app.use(express.json());
 app.use('/uploads/financialevidence', express.static(EVIDENCE_UPLOAD_DIR));
