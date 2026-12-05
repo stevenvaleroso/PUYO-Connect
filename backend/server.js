@@ -25,26 +25,45 @@ const allowedOrigins = new Set([
   'http://127.0.0.1:5173',
   'http://localhost:5174',
   'http://127.0.0.1:5174',
+  'https://puyo-connect.vercel.app',
   ...(process.env.CLIENT_URL
-    ? process.env.CLIENT_URL.split(',').map((s) => s.trim()).filter(Boolean)
+    ? process.env.CLIENT_URL.split(',')
+        .map((s) => s.trim().replace(/\/+$/, ''))
+        .filter(Boolean)
     : []),
 ]);
 
-app.use(
-  cors({
-    origin(origin, callback) {
-      if (
-        !origin ||
-        allowedOrigins.has(origin) ||
-        /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)
-      ) {
-        return callback(null, true);
-      }
-      return callback(new Error(`CORS blocked for origin: ${origin}`));
-    },
-    credentials: true,
-  })
-);
+function isOriginAllowed(origin) {
+  if (!origin) return true;
+
+  const normalized = origin.replace(/\/+$/, '');
+  if (allowedOrigins.has(normalized)) {
+    return true;
+  }
+
+  if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(normalized)) {
+    return true;
+  }
+
+  if (/^https:\/\/puyo-connect(?:-[a-z0-9-]+)?-steven-5098\.vercel\.app$/i.test(normalized)) {
+    return true;
+  }
+
+  return false;
+}
+
+const corsOptions = {
+  origin(origin, callback) {
+    if (isOriginAllowed(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error(`CORS blocked for origin: ${origin}`));
+  },
+  credentials: true,
+};
+
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 
 app.use(express.json());
 app.use('/uploads/financialevidence', express.static(EVIDENCE_UPLOAD_DIR));
@@ -92,7 +111,8 @@ app.use((req, res) => {
 
 app.use((err, req, res, next) => {
   console.error('Unhandled API error:', err);
-  res.status(500).json({
+  const status = err.message?.startsWith('CORS blocked') ? 403 : err.status || 500;
+  res.status(status).json({
     message: err?.sqlMessage || err?.message || 'Internal server error',
   });
 });
