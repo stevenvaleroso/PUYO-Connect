@@ -13,6 +13,11 @@ function readSavedSession() {
   }
 }
 
+function buildApiBaseUrl() {
+  const rawBaseUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/+$/, '');
+  return rawBaseUrl.endsWith('/api') ? rawBaseUrl : `${rawBaseUrl}/api`;
+}
+
 export function getStoredAuthToken() {
   return readSavedSession()?.token || null;
 }
@@ -22,7 +27,7 @@ export function AuthProvider({ children }) {
   const [authNotice, setAuthNotice] = useState('');
 
   const login = async (username, password) => {
-    const baseUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/+$/, '');
+    const baseUrl = buildApiBaseUrl();
     const res = await fetch(`${baseUrl}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
