@@ -1,6 +1,7 @@
 import db from '../config/db.js';
 
 export async function getInventoryOverview(req, res) {
+  res.set('Cache-Control', 'no-store');
   try {
     const [items] = await db.query(
       `SELECT id, sku, name, category, unit, storage_location, total_quantity, reorder_level, updated_at

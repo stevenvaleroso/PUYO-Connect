@@ -14,6 +14,7 @@ import {
   EVIDENCE_UPLOAD_DIR,
   LEGACY_EVIDENCE_UPLOAD_DIR,
 } from './middleware/evidenceUpload.js';
+import { UPLOADS_DIR_CONFIGURED } from './utils/uploadPaths.js';
 import { requireAuth, requireRoles } from './middleware/authMiddleware.js';
 
 const app = express();
@@ -81,6 +82,7 @@ app.get('/api/health', async (req, res) => {
       status: 'success',
       message: 'PUYO Connect API and MySQL are connected!',
       database: result[0].connected,
+      persistentUploadStorageConfigured: UPLOADS_DIR_CONFIGURED,
     });
   } catch (error) {
     console.error('Healthcheck DB error:', error);

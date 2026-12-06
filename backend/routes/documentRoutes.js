@@ -2,7 +2,10 @@ import fs from 'fs';
 import path from 'path';
 import { Router } from 'express';
 import multer from 'multer';
-import { UPLOADS_ROOT } from '../utils/uploadPaths.js';
+import {
+  UPLOADS_ROOT,
+  requirePersistentUploadStorage,
+} from '../utils/uploadPaths.js';
 import {
   listDocuments,
   uploadDocument,
@@ -50,7 +53,7 @@ function handleDocumentUpload(req, res, next) {
 const router = Router();
 
 router.get('/', listDocuments);
-router.post('/', handleDocumentUpload, uploadDocument);
+router.post('/', requirePersistentUploadStorage, handleDocumentUpload, uploadDocument);
 router.delete('/:id', deleteDocument);
 
 export default router;

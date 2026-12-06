@@ -76,6 +76,20 @@ function getConditionRemarks(row, batchNote) {
   return legacyBatchNote ? `Batch note: ${legacyBatchNote}` : 'Not recorded';
 }
 
+function hasPersistedConditionRemarks(rows, batchId, submittedItems) {
+  if (batchId == null) return false;
+
+  const savedRows = rows.filter((row) => String(row.batch_id) === String(batchId));
+  return (
+    savedRows.length === submittedItems.length &&
+    savedRows.every(
+      (row, index) =>
+        Number(row.item_id) === submittedItems[index].item_id &&
+        String(row.condition_remarks || '').trim() === submittedItems[index].condition_remarks
+    )
+  );
+}
+
 export default function InventoryManager() {
   const [items, setItems] = useState([]);
   const [requestItems, setRequestItems] = useState([]);
@@ -133,11 +147,13 @@ export default function InventoryManager() {
           prev.map((line) => (line.item_id ? line : { ...line, item_id: firstId }))
         );
       }
+      return data;
     } catch (err) {
       setFeedback({
         type: 'error',
         text: err.message || 'Failed to fetch inventory from backend.',
       });
+      return null;
     } finally {
       setLoading(false);
     }
@@ -247,17 +263,36 @@ export default function InventoryManager() {
     e.preventDefault();
     setFeedback(null);
     try {
-      await inventoryService.createRequestBatch({
+      const submittedItems = reqLines.map(({ item_id, quantity, condition_remarks }) => ({
+        item_id: Number(item_id),
+        quantity: Number(quantity) || 1,
+        condition_remarks: condition_remarks.trim(),
+      }));
+      const result = await inventoryService.createRequestBatch({
         project_name: reqProjectName.trim(),
         requested_by: requestedBy.trim(),
         notes: reqNotes.trim(),
-        items: reqLines.map(({ item_id, quantity, condition_remarks }) => ({
-          item_id: Number(item_id),
-          quantity: Number(quantity) || 1,
-          condition_remarks: condition_remarks.trim(),
-        })),
+        items: submittedItems,
       });
-      setFeedback({ type: 'success', text: 'Project request submitted with all requested items.' });
+      const refreshedOverview = await loadData();
+      if (
+        !hasPersistedConditionRemarks(
+          refreshedOverview?.requestItems || [],
+          result.batchId,
+          submittedItems
+        )
+      ) {
+        setFeedback({
+          type: 'error',
+          text: `Request batch #${result.batchId || 'unknown'} was accepted, but the saved item remarks could not be verified. Check the deployed backend and its database connection.`,
+        });
+        return;
+      }
+
+      setFeedback({
+        type: 'success',
+        text: `Project request submitted with item remarks verified (Batch #${result.batchId}).`,
+      });
       setReqProjectName('');
       setReqNotes('');
       setReqLines([
@@ -268,7 +303,6 @@ export default function InventoryManager() {
           condition_remarks: '',
         },
       ]);
-      await loadData();
     } catch (err) {
       setFeedback({ type: 'error', text: err.message });
     }
@@ -278,19 +312,35 @@ export default function InventoryManager() {
     e.preventDefault();
     setFeedback(null);
     try {
-      await inventoryService.createRetrievalBatch({
+      const submittedItems = retLines.map(({ item_id, quantity, condition_remarks }) => ({
+        item_id: Number(item_id),
+        quantity: Number(quantity) || 1,
+        condition_remarks: condition_remarks.trim(),
+      }));
+      const result = await inventoryService.createRetrievalBatch({
         project_name: retProjectName.trim() || 'General / Unspecified Project',
         returned_by: returnedBy.trim(),
         remarks: retRemarks.trim(),
-        items: retLines.map(({ item_id, quantity, condition_remarks }) => ({
-          item_id: Number(item_id),
-          quantity: Number(quantity) || 1,
-          condition_remarks: condition_remarks.trim(),
-        })),
+        items: submittedItems,
       });
+      const refreshedOverview = await loadData();
+      if (
+        !hasPersistedConditionRemarks(
+          refreshedOverview?.retrievalItems || [],
+          result.batchId,
+          submittedItems
+        )
+      ) {
+        setFeedback({
+          type: 'error',
+          text: `Retrieval batch #${result.batchId || 'unknown'} was accepted, but the saved item remarks could not be verified. Check the deployed backend and its database connection.`,
+        });
+        return;
+      }
+
       setFeedback({
         type: 'success',
-        text: 'Retrieved items submitted for Executive Director approval.',
+        text: `Retrieval submitted with item remarks verified (Batch #${result.batchId}).`,
       });
       setRetProjectName('');
       setRetRemarks('');
@@ -302,7 +352,6 @@ export default function InventoryManager() {
           condition_remarks: '',
         },
       ]);
-      await loadData();
     } catch (err) {
       setFeedback({ type: 'error', text: err.message });
     }

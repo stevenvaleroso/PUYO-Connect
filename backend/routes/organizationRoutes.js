@@ -2,7 +2,10 @@ import { Router } from 'express';
 import fs from 'fs';
 import path from 'path';
 import multer from 'multer';
-import { UPLOADS_ROOT } from '../utils/uploadPaths.js';
+import {
+  UPLOADS_ROOT,
+  requirePersistentUploadStorage,
+} from '../utils/uploadPaths.js';
 import {
   listOfficers,
   createOfficer,
@@ -60,7 +63,12 @@ const router = Router();
 router.get('/officers', listOfficers);
 router.post('/officers', createOfficer);
 router.put('/officers/:id', updateOfficer);
-router.post('/officers/:id/photo', handlePhotoUpload, uploadOfficerPhoto);
+router.post(
+  '/officers/:id/photo',
+  requirePersistentUploadStorage,
+  handlePhotoUpload,
+  uploadOfficerPhoto
+);
 router.delete('/officers/:id', deleteOfficer);
 
 export default router;
