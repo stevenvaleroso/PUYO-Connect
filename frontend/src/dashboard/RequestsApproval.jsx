@@ -144,6 +144,11 @@ export default function RequestsApproval({
                 <div style={{ color: '#64748b', fontSize: '0.74rem', marginTop: 3 }}>
                   {detail}
                 </div>
+                {!isRetrieval && row.condition_remarks && (
+                  <div style={{ color: '#475569', fontSize: '0.72rem', marginTop: 4 }}>
+                    <strong>Condition / remarks:</strong> {row.condition_remarks}
+                  </div>
+                )}
               </div>
               <span className={`puyo-pill ${statusClass}`}>
                 {isPending ? 'Pending' : row.status}
@@ -245,6 +250,7 @@ export default function RequestsApproval({
                 <tr>
                   <th>Project</th>
                   <th>Product</th>
+                  <th>Condition / Remarks</th>
                   <th>Storage Location</th>
                   <th>Requested</th>
                   <th>ED Approved Qty</th>
@@ -262,6 +268,7 @@ export default function RequestsApproval({
                       </div>
                     </td>
                     <td>{r.item_name}</td>
+                    <td>{r.condition_remarks || '—'}</td>
                     <td>{r.storage_location || 'Main Storage Room'}</td>
                     <td>
                       <strong>{r.requested_qty}</strong> {r.unit}
@@ -342,7 +349,7 @@ export default function RequestsApproval({
                 ))}
                 {requestItems.length === 0 && (
                   <tr>
-                    <td colSpan="7" style={{ textAlign: 'center', color: '#64748b' }}>
+                    <td colSpan="8" style={{ textAlign: 'center', color: '#64748b' }}>
                       No requested project items yet.
                     </td>
                   </tr>

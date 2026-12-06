@@ -11,7 +11,7 @@ export async function getInventoryOverview(req, res) {
     const [requestRows] = await db.query(
       `SELECT b.id AS batch_id, b.project_name, b.requested_by, b.notes, b.created_at,
               ri.id AS request_item_id, ri.item_id, i.name AS item_name, i.sku, i.unit,
-              i.storage_location, ri.requested_qty, ri.approved_qty, ri.status,
+              i.storage_location, ri.requested_qty, ri.condition_remarks, ri.approved_qty, ri.status,
               ri.reviewed_by, ri.reviewed_at
        FROM project_request_batches b
        JOIN project_request_items ri ON ri.batch_id = b.id
@@ -195,6 +195,7 @@ export async function createMultiItemRequest(req, res) {
     .map((row) => ({
       item_id: Number(row.item_id),
       requested_qty: Number(row.quantity),
+      condition_remarks: String(row.condition_remarks || '').trim(),
     }))
     .filter((row) => row.item_id > 0 && row.requested_qty > 0);
 
@@ -202,6 +203,16 @@ export async function createMultiItemRequest(req, res) {
     return res
       .status(400)
       .json({ message: 'Each item must have a valid selection and quantity greater than 0' });
+  }
+  if (cleanedItems.some((row) => !row.condition_remarks)) {
+    return res.status(400).json({
+      message: 'Condition or remarks are required for every requested item.',
+    });
+  }
+  if (cleanedItems.some((row) => row.condition_remarks.length > 500)) {
+    return res.status(400).json({
+      message: 'Condition or remarks must be 500 characters or fewer for each item.',
+    });
   }
 
   const conn = await db.getConnection();
@@ -216,9 +227,10 @@ export async function createMultiItemRequest(req, res) {
 
     for (const row of cleanedItems) {
       await conn.query(
-        `INSERT INTO project_request_items (batch_id, item_id, requested_qty, status)
-         VALUES (?, ?, ?, 'pending')`,
-        [batchRes.insertId, row.item_id, row.requested_qty]
+        `INSERT INTO project_request_items
+          (batch_id, item_id, requested_qty, condition_remarks, status)
+         VALUES (?, ?, ?, ?, 'pending')`,
+        [batchRes.insertId, row.item_id, row.requested_qty, row.condition_remarks]
       );
     }
 

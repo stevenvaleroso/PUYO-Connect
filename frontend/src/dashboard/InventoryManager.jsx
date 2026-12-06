@@ -80,7 +80,9 @@ export default function InventoryManager() {
   const [reqProjectName, setReqProjectName] = useState('');
   const [requestedBy, setRequestedBy] = useState('');
   const [reqNotes, setReqNotes] = useState('');
-  const [reqLines, setReqLines] = useState([{ search: '', item_id: '', quantity: 1 }]);
+  const [reqLines, setReqLines] = useState([
+    { search: '', item_id: '', quantity: 1, condition_remarks: '' },
+  ]);
 
   const [retProjectName, setRetProjectName] = useState('');
   const [returnedBy, setReturnedBy] = useState('');
@@ -181,7 +183,10 @@ export default function InventoryManager() {
 
   const addReqLine = () => {
     const defaultItem = items[0] ? String(items[0].id) : '';
-    setReqLines((prev) => [...prev, { search: '', item_id: defaultItem, quantity: 1 }]);
+    setReqLines((prev) => [
+      ...prev,
+      { search: '', item_id: defaultItem, quantity: 1, condition_remarks: '' },
+    ]);
   };
   const removeReqLine = (idx) => {
     setReqLines((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== idx) : prev));
@@ -233,15 +238,23 @@ export default function InventoryManager() {
         project_name: reqProjectName.trim(),
         requested_by: requestedBy.trim(),
         notes: reqNotes.trim(),
-        items: reqLines.map(({ item_id, quantity }) => ({
+        items: reqLines.map(({ item_id, quantity, condition_remarks }) => ({
           item_id: Number(item_id),
           quantity: Number(quantity) || 1,
+          condition_remarks: condition_remarks.trim(),
         })),
       });
       setFeedback({ type: 'success', text: 'Project request submitted with all requested items.' });
       setReqProjectName('');
       setReqNotes('');
-      setReqLines([{ search: '', item_id: items[0] ? String(items[0].id) : '', quantity: 1 }]);
+      setReqLines([
+        {
+          search: '',
+          item_id: items[0] ? String(items[0].id) : '',
+          quantity: 1,
+          condition_remarks: '',
+        },
+      ]);
       await loadData();
     } catch (err) {
       setFeedback({ type: 'error', text: err.message });
@@ -414,7 +427,12 @@ export default function InventoryManager() {
             : 'background:#fef3c7;color:#92400e;border:1px solid #fcd34d;';
 
         const detailNote = isRequested
-          ? r.notes || 'Project material requisition entry'
+          ? [
+              r.condition_remarks && `Condition / remarks: ${r.condition_remarks}`,
+              r.notes && `Request note: ${r.notes}`,
+            ]
+              .filter(Boolean)
+              .join(' • ') || 'Project material requisition entry'
           : r.remarks || 'Returned project material entry';
 
         if (isRequested) {
@@ -800,6 +818,7 @@ export default function InventoryManager() {
           'Batch ID',
           'SKU',
           'Item Name',
+          'Condition / Remarks',
           'Storage Location',
           'Unit',
           'Requested Qty',
@@ -850,6 +869,7 @@ export default function InventoryManager() {
             `#${r.batch_id}`,
             r.sku || '—',
             r.item_name || '—',
+            r.condition_remarks || '—',
             r.storage_location || 'Main Storage Room',
             r.unit || 'pcs',
             reqQty,
@@ -894,6 +914,7 @@ export default function InventoryManager() {
           '',
           'PROJECT TOTALS',
           selectedProject,
+          '',
           '',
           '',
           '',
@@ -1151,6 +1172,7 @@ export default function InventoryManager() {
                       <tr>
                         <th>Date</th>
                         <th>Item</th>
+                        <th>Condition / Remarks</th>
                         <th>Storage</th>
                         <th>Requested</th>
                         <th>Approved</th>
@@ -1177,6 +1199,7 @@ export default function InventoryManager() {
                         <tr key={r.request_item_id}>
                           <td>{formatDateOnly(r.created_at)}</td>
                           <td>{r.item_name}</td>
+                          <td>{r.condition_remarks || '—'}</td>
                           <td>{r.storage_location || 'Main Storage Room'}</td>
                           <td>
                             {r.requested_qty} {r.unit}
@@ -1227,7 +1250,7 @@ export default function InventoryManager() {
                     {filteredProjectReportRows.length === 0 && (
                       <tr>
                         <td
-                          colSpan={reportType === 'requested' ? 7 : 6}
+                          colSpan={reportType === 'requested' ? 8 : 6}
                           style={{ textAlign: 'center', color: '#64748b' }}
                         >
                           No records for {selectedProject}.
@@ -1340,7 +1363,7 @@ export default function InventoryManager() {
           <div className="puyo-section-head" style={{ marginBottom: '10px' }}>
             <div>
               <h3 className="puyo-section-title">Request Project Materials</h3>
-              <p className="puyo-section-sub">Type project name, search items, and submit batch</p>
+              <p className="puyo-section-sub">Add each requested item with its condition or remarks.</p>
             </div>
           </div>
 
@@ -1365,7 +1388,7 @@ export default function InventoryManager() {
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: '0.8rem', fontWeight: 700 }}>Items Needed</span>
+              <span style={{ fontSize: '0.8rem', fontWeight: 700 }}>Items Needed · condition required</span>
               <button type="button" className="puyo-link-btn" onClick={addReqLine}>
                 <Plus size={14} /> Add Item
               </button>
@@ -1374,7 +1397,7 @@ export default function InventoryManager() {
             <div
               style={{
                 ...scrollBoxStyle,
-                maxHeight: '195px',
+                maxHeight: '280px',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '8px',
@@ -1437,6 +1460,35 @@ export default function InventoryManager() {
                         </button>
                       )}
                     </div>
+
+                    <label
+                      style={{
+                        display: 'grid',
+                        gap: '4px',
+                        color: '#475569',
+                        fontSize: '0.72rem',
+                        fontWeight: 700,
+                      }}
+                    >
+                      Condition / Remarks
+                      <textarea
+                        required
+                        maxLength={500}
+                        rows={2}
+                        value={line.condition_remarks}
+                        onChange={(e) =>
+                          updateReqLine(idx, 'condition_remarks', e.target.value)
+                        }
+                        placeholder="Describe this item's condition or request details"
+                        aria-label={`Condition or remarks for requested item ${idx + 1}`}
+                        style={{
+                          ...inputStyle,
+                          minHeight: '54px',
+                          resize: 'vertical',
+                          fontFamily: 'inherit',
+                        }}
+                      />
+                    </label>
                   </div>
                 );
               })}

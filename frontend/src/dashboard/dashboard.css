@@ -561,14 +561,28 @@ body {
 /* Integrated Glass Command Dock */
 .puyo-command-dock {
   display: inline-flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 7px;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
   padding: 6px;
   border-radius: 15px;
   background: rgba(7, 23, 56, 0.34);
   backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.15);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.38) transparent;
+}
+
+.puyo-command-dock::-webkit-scrollbar {
+  height: 4px;
+}
+
+.puyo-command-dock::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.38);
 }
 
 .puyo-dock-records {
@@ -584,6 +598,7 @@ body {
 
 .puyo-dock-btn {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 7px;
   height: 36px;
@@ -595,6 +610,7 @@ body {
   font-family: inherit;
   font-size: 0.8rem;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color 0.18s ease, transform 0.15s ease, border-color 0.18s ease;
 }
