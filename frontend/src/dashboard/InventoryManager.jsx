@@ -73,7 +73,7 @@ function getConditionRemarks(row, batchNote) {
   if (conditionRemarks) return conditionRemarks;
 
   const legacyBatchNote = String(batchNote || '').trim();
-  return legacyBatchNote ? `Batch note: ${legacyBatchNote}` : '—';
+  return legacyBatchNote ? `Batch note: ${legacyBatchNote}` : 'Not recorded';
 }
 
 export default function InventoryManager() {
@@ -471,7 +471,7 @@ export default function InventoryManager() {
                 )})</span></div>
                 <div class="item-sub">${escapeHtml(detailNote)}</div>
               </td>
-              <td class="justify">${escapeHtml(conditionRemarks)}</td>
+              <td class="justify condition-remarks">${escapeHtml(conditionRemarks)}</td>
               <td class="center">${escapeHtml(r.storage_location || 'Main Storage Room')}</td>
               <td class="center"><strong>${escapeHtml(reqQty)}</strong> ${escapeHtml(
                 r.unit || 'pcs'
@@ -499,7 +499,7 @@ export default function InventoryManager() {
               )})</span></div>
               <div class="item-sub">${escapeHtml(detailNote)}</div>
             </td>
-            <td class="justify">${escapeHtml(conditionRemarks)}</td>
+            <td class="justify condition-remarks">${escapeHtml(conditionRemarks)}</td>
             <td class="center">${escapeHtml(r.storage_location || 'Main Storage Room')}</td>
             <td class="center" style="color:#047857;"><strong>+${escapeHtml(
               retQty
@@ -701,6 +701,7 @@ export default function InventoryManager() {
     }
     .center { text-align: center; }
     .justify { text-align: justify; }
+    .condition-remarks { overflow-wrap: anywhere; white-space: pre-wrap; }
     .item-title { font-weight: 700; color: #0f172a; }
     .sku { font-size: 11px; font-weight: 600; color: #64748b; }
     .item-sub { font-size: 11px; color: #475569; margin-top: 2px; }

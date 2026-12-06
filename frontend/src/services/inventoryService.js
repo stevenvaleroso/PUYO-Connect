@@ -55,7 +55,7 @@ async function parseResponse(res, endpoint) {
 export const inventoryService = {
   async getOverview() {
     const endpoint = `${API_BASE}/inventory`;
-    const res = await authFetch(endpoint);
+    const res = await authFetch(endpoint, { cache: 'no-store' });
     return parseResponse(res, endpoint);
   },
 
