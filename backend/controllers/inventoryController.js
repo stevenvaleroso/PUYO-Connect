@@ -22,7 +22,8 @@ export async function getInventoryOverview(req, res) {
     const [retrievalRows] = await db.query(
       `SELECT rb.id AS batch_id, rb.project_name, rb.returned_by, rb.remarks, rb.created_at,
               reti.id AS retrieval_item_id, reti.item_id, i.name AS item_name, i.sku, i.unit,
-              i.storage_location, reti.quantity, reti.status, reti.reviewed_by, reti.reviewed_at
+              i.storage_location, reti.quantity, reti.condition_remarks, reti.status,
+              reti.reviewed_by, reti.reviewed_at
        FROM retrieval_batches rb
        JOIN retrieval_items reti ON reti.batch_id = rb.id
        JOIN inventory_items i ON i.id = reti.item_id
@@ -364,12 +365,23 @@ export async function createMultiItemRetrieval(req, res) {
     .map((row) => ({
       item_id: Number(row.item_id),
       quantity: Number(row.quantity),
+      condition_remarks: String(row.condition_remarks || '').trim(),
     }))
     .filter((row) => row.item_id > 0 && row.quantity > 0);
 
   if (cleanedItems.length === 0) {
     return res.status(400).json({
       message: 'Each retrieved item must have a valid selection and quantity greater than 0',
+    });
+  }
+  if (cleanedItems.some((row) => !row.condition_remarks)) {
+    return res.status(400).json({
+      message: 'Condition or remarks are required for every retrieved item.',
+    });
+  }
+  if (cleanedItems.some((row) => row.condition_remarks.length > 500)) {
+    return res.status(400).json({
+      message: 'Condition or remarks must be 500 characters or fewer for each item.',
     });
   }
 
@@ -389,9 +401,10 @@ export async function createMultiItemRetrieval(req, res) {
 
     for (const row of cleanedItems) {
       await conn.query(
-        `INSERT INTO retrieval_items (batch_id, item_id, quantity, status)
-         VALUES (?, ?, ?, 'pending')`,
-        [batchRes.insertId, row.item_id, row.quantity]
+        `INSERT INTO retrieval_items
+          (batch_id, item_id, quantity, condition_remarks, status)
+         VALUES (?, ?, ?, ?, 'pending')`,
+        [batchRes.insertId, row.item_id, row.quantity, row.condition_remarks]
       );
     }
 

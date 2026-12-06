@@ -192,27 +192,25 @@ export default function Dashboard() {
                   <span>Inventory</span>
                 </button>
 
-                <div className="puyo-dock-records">
-                  <button
-                    type="button"
-                    onClick={() => handleSelectNav('documents')}
-                    className="puyo-dock-btn"
-                  >
-                    <FolderKanban size={15} />
-                    <span>Records</span>
-                  </button>
+                <button
+                  type="button"
+                  onClick={() => handleSelectNav('documents')}
+                  className="puyo-dock-btn"
+                >
+                  <FolderKanban size={15} />
+                  <span>Records</span>
+                </button>
 
-                  <button
-                    type="button"
-                    onClick={triggerManualSync}
-                    className={`puyo-dock-sync ${isSyncing ? 'is-spinning' : ''}`}
-                    title="Refresh dashboard data"
-                    aria-label={isSyncing ? 'Refreshing dashboard data' : 'Refresh dashboard data'}
-                    disabled={isSyncing}
-                  >
-                    <RefreshCw size={15} />
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={triggerManualSync}
+                  className={`puyo-dock-sync ${isSyncing ? 'is-spinning' : ''}`}
+                  title="Refresh dashboard data"
+                  aria-label={isSyncing ? 'Refreshing dashboard data' : 'Refresh dashboard data'}
+                  disabled={isSyncing}
+                >
+                  <RefreshCw size={15} />
+                </button>
               </div>
             </div>
 

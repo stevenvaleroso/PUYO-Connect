@@ -144,7 +144,7 @@ export default function RequestsApproval({
                 <div style={{ color: '#64748b', fontSize: '0.74rem', marginTop: 3 }}>
                   {detail}
                 </div>
-                {!isRetrieval && row.condition_remarks && (
+                {row.condition_remarks && (
                   <div style={{ color: '#475569', fontSize: '0.72rem', marginTop: 4 }}>
                     <strong>Condition / remarks:</strong> {row.condition_remarks}
                   </div>
@@ -381,6 +381,7 @@ export default function RequestsApproval({
                 <tr>
                   <th>Project</th>
                   <th>Product</th>
+                  <th>Condition / Remarks</th>
                   <th>Storage Location</th>
                   <th>Retrieved Qty</th>
                   <th>Returned By</th>
@@ -395,6 +396,7 @@ export default function RequestsApproval({
                       <strong>{r.project_name}</strong>
                     </td>
                     <td>{r.item_name}</td>
+                    <td>{r.condition_remarks || '—'}</td>
                     <td>{r.storage_location || 'Main Storage Room'}</td>
                     <td>
                       <strong>+{r.quantity}</strong> {r.unit}
@@ -443,7 +445,7 @@ export default function RequestsApproval({
                 ))}
                 {retrievalItems.length === 0 && (
                   <tr>
-                    <td colSpan="7" style={{ textAlign: 'center', color: '#64748b' }}>
+                    <td colSpan="8" style={{ textAlign: 'center', color: '#64748b' }}>
                       No retrieval items submitted yet.
                     </td>
                   </tr>

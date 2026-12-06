@@ -87,7 +87,9 @@ export default function InventoryManager() {
   const [retProjectName, setRetProjectName] = useState('');
   const [returnedBy, setReturnedBy] = useState('');
   const [retRemarks, setRetRemarks] = useState('');
-  const [retLines, setRetLines] = useState([{ search: '', item_id: '', quantity: 1 }]);
+  const [retLines, setRetLines] = useState([
+    { search: '', item_id: '', quantity: 1, condition_remarks: '' },
+  ]);
 
   const [newItemForm, setNewItemForm] = useState({
     sku: '',
@@ -209,7 +211,10 @@ export default function InventoryManager() {
 
   const addRetLine = () => {
     const defaultItem = items[0] ? String(items[0].id) : '';
-    setRetLines((prev) => [...prev, { search: '', item_id: defaultItem, quantity: 1 }]);
+    setRetLines((prev) => [
+      ...prev,
+      { search: '', item_id: defaultItem, quantity: 1, condition_remarks: '' },
+    ]);
   };
   const removeRetLine = (idx) => {
     setRetLines((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== idx) : prev));
@@ -269,9 +274,10 @@ export default function InventoryManager() {
         project_name: retProjectName.trim() || 'General / Unspecified Project',
         returned_by: returnedBy.trim(),
         remarks: retRemarks.trim(),
-        items: retLines.map(({ item_id, quantity }) => ({
+        items: retLines.map(({ item_id, quantity, condition_remarks }) => ({
           item_id: Number(item_id),
           quantity: Number(quantity) || 1,
+          condition_remarks: condition_remarks.trim(),
         })),
       });
       setFeedback({
@@ -280,7 +286,14 @@ export default function InventoryManager() {
       });
       setRetProjectName('');
       setRetRemarks('');
-      setRetLines([{ search: '', item_id: items[0] ? String(items[0].id) : '', quantity: 1 }]);
+      setRetLines([
+        {
+          search: '',
+          item_id: items[0] ? String(items[0].id) : '',
+          quantity: 1,
+          condition_remarks: '',
+        },
+      ]);
       await loadData();
     } catch (err) {
       setFeedback({ type: 'error', text: err.message });
@@ -433,7 +446,12 @@ export default function InventoryManager() {
             ]
               .filter(Boolean)
               .join(' • ') || 'Project material requisition entry'
-          : r.remarks || 'Returned project material entry';
+          : [
+              r.condition_remarks && `Condition / remarks: ${r.condition_remarks}`,
+              r.remarks && `Return note: ${r.remarks}`,
+            ]
+              .filter(Boolean)
+              .join(' • ') || 'Returned project material entry';
 
         if (isRequested) {
           const reqQty = Number(r.requested_qty) || 0;
@@ -834,6 +852,7 @@ export default function InventoryManager() {
           'Batch ID',
           'SKU',
           'Item Name',
+          'Condition / Remarks',
           'Storage Location',
           'Unit',
           'Retrieved Qty',
@@ -893,6 +912,7 @@ export default function InventoryManager() {
             `#${r.batch_id}`,
             r.sku || '—',
             r.item_name || '—',
+            r.condition_remarks || '—',
             r.storage_location || 'Main Storage Room',
             r.unit || 'pcs',
             retQty,
@@ -935,6 +955,7 @@ export default function InventoryManager() {
           '',
           'PROJECT TOTALS',
           selectedProject,
+          '',
           '',
           '',
           '',
@@ -1183,6 +1204,7 @@ export default function InventoryManager() {
                       <tr>
                         <th>Date</th>
                         <th>Item</th>
+                        <th>Condition / Remarks</th>
                         <th>Storage</th>
                         <th>Retrieved</th>
                         <th>Status</th>
@@ -1226,6 +1248,7 @@ export default function InventoryManager() {
                         <tr key={r.retrieval_item_id}>
                           <td>{formatDateOnly(r.created_at)}</td>
                           <td>{r.item_name}</td>
+                          <td>{r.condition_remarks || '—'}</td>
                           <td>{r.storage_location || 'Main Storage Room'}</td>
                           <td>
                             <strong>+{r.quantity}</strong> {r.unit}
@@ -1250,7 +1273,7 @@ export default function InventoryManager() {
                     {filteredProjectReportRows.length === 0 && (
                       <tr>
                         <td
-                          colSpan={reportType === 'requested' ? 8 : 6}
+                          colSpan={reportType === 'requested' ? 8 : 7}
                           style={{ textAlign: 'center', color: '#64748b' }}
                         >
                           No records for {selectedProject}.
@@ -1388,11 +1411,14 @@ export default function InventoryManager() {
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: '0.8rem', fontWeight: 700 }}>Items Needed · condition required</span>
+              <span style={{ fontSize: '0.8rem', fontWeight: 700 }}>Items Needed</span>
               <button type="button" className="puyo-link-btn" onClick={addReqLine}>
                 <Plus size={14} /> Add Item
               </button>
             </div>
+            <p className="puyo-section-sub" style={{ margin: '-6px 0 0', fontSize: '0.72rem' }}>
+              Condition or remarks are required for each item.
+            </p>
 
             <div
               style={{
@@ -1512,7 +1538,7 @@ export default function InventoryManager() {
           <div className="puyo-section-head" style={{ marginBottom: '10px' }}>
             <div>
               <h3 className="puyo-section-title">Retrieve / Return Materials</h3>
-              <p className="puyo-section-sub">Type project name, search items, and submit return</p>
+              <p className="puyo-section-sub">Add each returned item with its condition or remarks.</p>
             </div>
           </div>
 
@@ -1541,11 +1567,14 @@ export default function InventoryManager() {
                 <Plus size={14} /> Add Item
               </button>
             </div>
+            <p className="puyo-section-sub" style={{ margin: '-6px 0 0', fontSize: '0.72rem' }}>
+              Condition or remarks are required for each item.
+            </p>
 
             <div
               style={{
                 ...scrollBoxStyle,
-                maxHeight: '195px',
+                maxHeight: '280px',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '8px',
@@ -1607,6 +1636,35 @@ export default function InventoryManager() {
                         </button>
                       )}
                     </div>
+
+                    <label
+                      style={{
+                        display: 'grid',
+                        gap: '4px',
+                        color: '#475569',
+                        fontSize: '0.72rem',
+                        fontWeight: 700,
+                      }}
+                    >
+                      Condition / Remarks
+                      <textarea
+                        required
+                        maxLength={500}
+                        rows={2}
+                        value={line.condition_remarks}
+                        onChange={(e) =>
+                          updateRetLine(idx, 'condition_remarks', e.target.value)
+                        }
+                        placeholder="Describe this item's condition or return details"
+                        aria-label={`Condition or remarks for returned item ${idx + 1}`}
+                        style={{
+                          ...inputStyle,
+                          minHeight: '54px',
+                          resize: 'vertical',
+                          fontFamily: 'inherit',
+                        }}
+                      />
+                    </label>
                   </div>
                 );
               })}
@@ -1614,7 +1672,7 @@ export default function InventoryManager() {
 
             <input
               type="text"
-              placeholder="Condition / Remarks (optional)"
+              placeholder="Batch return notes (optional)"
               value={retRemarks}
               onChange={(e) => setRetRemarks(e.target.value)}
               style={inputStyle}
