@@ -68,6 +68,14 @@ function escapeHtml(val) {
     .replace(/"/g, '&quot;');
 }
 
+function getConditionRemarks(row, batchNote) {
+  const conditionRemarks = String(row.condition_remarks || '').trim();
+  if (conditionRemarks) return conditionRemarks;
+
+  const legacyBatchNote = String(batchNote || '').trim();
+  return legacyBatchNote ? `Batch note: ${legacyBatchNote}` : '—';
+}
+
 export default function InventoryManager() {
   const [items, setItems] = useState([]);
   const [requestItems, setRequestItems] = useState([]);
@@ -439,9 +447,15 @@ export default function InventoryManager() {
             ? 'background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;'
             : 'background:#fef3c7;color:#92400e;border:1px solid #fcd34d;';
 
+        const conditionRemarks = getConditionRemarks(r, isRequested ? r.notes : r.remarks);
+        const hasItemCondition = Boolean(String(r.condition_remarks || '').trim());
         const detailNote = isRequested
-          ? r.notes || 'Project material requisition entry'
-          : r.remarks || 'Returned project material entry';
+          ? hasItemCondition
+            ? r.notes || 'Project material requisition entry'
+            : 'Project material requisition entry'
+          : hasItemCondition
+            ? r.remarks || 'Returned project material entry'
+            : 'Returned project material entry';
 
         if (isRequested) {
           const reqQty = Number(r.requested_qty) || 0;
@@ -457,7 +471,7 @@ export default function InventoryManager() {
                 )})</span></div>
                 <div class="item-sub">${escapeHtml(detailNote)}</div>
               </td>
-              <td class="justify">${escapeHtml(r.condition_remarks || '—')}</td>
+              <td class="justify">${escapeHtml(conditionRemarks)}</td>
               <td class="center">${escapeHtml(r.storage_location || 'Main Storage Room')}</td>
               <td class="center"><strong>${escapeHtml(reqQty)}</strong> ${escapeHtml(
                 r.unit || 'pcs'
@@ -485,7 +499,7 @@ export default function InventoryManager() {
               )})</span></div>
               <div class="item-sub">${escapeHtml(detailNote)}</div>
             </td>
-            <td class="justify">${escapeHtml(r.condition_remarks || '—')}</td>
+            <td class="justify">${escapeHtml(conditionRemarks)}</td>
             <td class="center">${escapeHtml(r.storage_location || 'Main Storage Room')}</td>
             <td class="center" style="color:#047857;"><strong>+${escapeHtml(
               retQty
@@ -866,6 +880,7 @@ export default function InventoryManager() {
         String(r.status || '').toLowerCase() === 'rejected'
           ? 'DENIED'
           : String(r.status || '').toUpperCase();
+      const conditionRemarks = getConditionRemarks(r, isRequested ? r.notes : r.remarks);
 
       if (isRequested) {
         const reqQty = Number(r.requested_qty) || 0;
@@ -882,7 +897,7 @@ export default function InventoryManager() {
             `#${r.batch_id}`,
             r.sku || '—',
             r.item_name || '—',
-            r.condition_remarks || '—',
+            conditionRemarks,
             r.storage_location || 'Main Storage Room',
             r.unit || 'pcs',
             reqQty,
@@ -906,7 +921,7 @@ export default function InventoryManager() {
             `#${r.batch_id}`,
             r.sku || '—',
             r.item_name || '—',
-            r.condition_remarks || '—',
+            conditionRemarks,
             r.storage_location || 'Main Storage Room',
             r.unit || 'pcs',
             retQty,
@@ -1210,12 +1225,16 @@ export default function InventoryManager() {
                     {filteredProjectReportRows.map((r) => {
                       const st = String(r.status || '').toLowerCase();
                       const displayStatus = st === 'rejected' ? 'denied' : st;
+                      const conditionRemarks = getConditionRemarks(
+                        r,
+                        reportType === 'requested' ? r.notes : r.remarks
+                      );
 
                       return reportType === 'requested' ? (
                         <tr key={r.request_item_id}>
                           <td>{formatDateOnly(r.created_at)}</td>
                           <td>{r.item_name}</td>
-                          <td>{r.condition_remarks || '—'}</td>
+                          <td>{conditionRemarks}</td>
                           <td>{r.storage_location || 'Main Storage Room'}</td>
                           <td>
                             {r.requested_qty} {r.unit}
@@ -1242,7 +1261,7 @@ export default function InventoryManager() {
                         <tr key={r.retrieval_item_id}>
                           <td>{formatDateOnly(r.created_at)}</td>
                           <td>{r.item_name}</td>
-                          <td>{r.condition_remarks || '—'}</td>
+                          <td>{conditionRemarks}</td>
                           <td>{r.storage_location || 'Main Storage Room'}</td>
                           <td>
                             <strong>+{r.quantity}</strong> {r.unit}
@@ -1303,7 +1322,7 @@ export default function InventoryManager() {
         {loading ? (
           <p className="puyo-section-sub">Loading inventory from backend...</p>
         ) : (
-          <div style={scrollBoxStyle}>
+          <div style={{ ...scrollBoxStyle, maxHeight: '360px' }}>
             <div className="puyo-table-wrap">
               <table className="puyo-table">
                 <thead>

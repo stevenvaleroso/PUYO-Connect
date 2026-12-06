@@ -52,6 +52,8 @@ body {
 /* Main Shell with Layered Atmospheric Mesh */
 .puyo-shell {
   display: flex;
+  width: 100%;
+  min-width: 0;
   min-height: 100vh;
   background-color: #edf2fb;
   background-image:
@@ -444,15 +446,18 @@ body {
   display: flex;
   flex-direction: column;
   gap: 20px;
+  width: 100%;
+  min-width: 0;
 }
 
 .puyo-showcase {
   position: relative;
   overflow: hidden;
   display: grid;
-  grid-template-columns: 1.38fr 0.92fr;
+  grid-template-columns: minmax(0, 1.38fr) minmax(0, 0.92fr);
   align-items: center;
   gap: 28px;
+  min-width: 0;
   padding: 28px 32px;
   border-radius: 24px;
   color: #ffffff;
@@ -487,6 +492,7 @@ body {
 .puyo-showcase-left {
   position: relative;
   z-index: 2;
+  min-width: 0;
 }
 
 .puyo-showcase-topstrip {
@@ -667,6 +673,7 @@ body {
 .puyo-showcase-right {
   position: relative;
   z-index: 2;
+  min-width: 0;
 }
 
 .puyo-portrait-stack {
@@ -789,16 +796,19 @@ body {
 /* Asymmetrical Bento & Edge-Accented Surfaces */
 .puyo-section-block {
   width: 100%;
+  min-width: 0;
 }
 
 .puyo-asym-bento {
   display: grid;
-  grid-template-columns: 1.25fr 1fr;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   gap: 20px;
+  min-width: 0;
 }
 
 .puyo-surface {
   position: relative;
+  min-width: 0;
   background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(16px);
   border: 1px solid rgba(255, 255, 255, 0.96);
@@ -1153,12 +1163,12 @@ body {
 /* Responsive Breakpoints */
 @media (max-width: 1120px) {
   .puyo-showcase {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     padding: 26px 24px;
   }
 
   .puyo-asym-bento {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .puyo-kpi-grid {
@@ -1200,6 +1210,8 @@ body {
   }
 
   .puyo-main {
+    width: 100%;
+    min-width: 0;
     padding: 16px;
   }
 
@@ -1209,6 +1221,11 @@ body {
 }
 
 @media (max-width: 640px) {
+  .puyo-main {
+    gap: 16px;
+    padding: 12px 12px 28px;
+  }
+
   .puyo-topbar {
     min-height: 72px;
     gap: 8px;
@@ -1272,18 +1289,86 @@ body {
   }
 
   .puyo-showcase {
-    padding: 20px 18px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    padding: 18px 16px;
     border-radius: 20px;
   }
 
   .puyo-command-dock {
     width: 100%;
+    min-width: 0;
+  }
+
+  .puyo-asym-bento {
+    gap: 14px;
   }
 
   .puyo-surface,
   .puyo-card {
+    min-width: 0;
     padding: 16px;
     border-radius: 18px;
+  }
+
+  .puyo-showcase-title {
+    font-size: clamp(1.55rem, 7vw, 2rem);
+    overflow-wrap: anywhere;
+  }
+
+  .puyo-showcase-lead {
+    margin-bottom: 16px;
+    font-size: 0.86rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .puyo-main {
+    padding: 10px 10px 24px;
+  }
+
+  .puyo-topbar {
+    min-height: 64px;
+    gap: 6px;
+    padding: 8px;
+  }
+
+  .puyo-topbar-brand {
+    gap: 6px;
+  }
+
+  .puyo-topbar-icon {
+    flex-basis: 32px;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+  }
+
+  .puyo-page-eyebrow {
+    display: none;
+  }
+
+  .puyo-page-title {
+    font-size: 0.84rem;
+  }
+
+  .puyo-topbar-actions {
+    gap: 4px;
+  }
+
+  .puyo-avatar {
+    flex-basis: 30px;
+    width: 30px;
+    height: 30px;
+  }
+
+  .puyo-signout-btn {
+    width: 34px;
+    min-height: 34px;
+  }
+
+  .puyo-showcase {
+    padding: 16px 14px;
   }
 }
 
