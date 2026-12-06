@@ -466,29 +466,6 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.16);
 }
 
-.puyo-showcase-orb {
-  position: absolute;
-  border-radius: 50%;
-  pointer-events: none;
-  filter: blur(24px);
-}
-
-.puyo-showcase-orb--one {
-  width: 300px;
-  height: 300px;
-  top: -120px;
-  right: 26%;
-  background: radial-gradient(circle, rgba(245, 184, 46, 0.34), transparent 70%);
-}
-
-.puyo-showcase-orb--two {
-  width: 240px;
-  height: 240px;
-  bottom: -110px;
-  left: 6%;
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.26), transparent 70%);
-}
-
 .puyo-showcase-left {
   position: relative;
   z-index: 2;
@@ -669,128 +646,26 @@ body {
   }
 }
 
-/* Layered Portrait Card */
 .puyo-showcase-right {
-  position: relative;
-  z-index: 2;
   min-width: 0;
 }
 
-.puyo-portrait-stack {
-  position: relative;
-  padding: 8px 0 0 10px;
-}
-
-.puyo-portrait-backplate {
-  position: absolute;
-  inset: 0 12px 12px 0;
-  border-radius: 22px;
-  background: linear-gradient(135deg, rgba(245, 184, 46, 0.48), rgba(56, 189, 248, 0.28));
-  transform: rotate(-2.2deg);
-}
-
-.puyo-portrait-card {
-  position: relative;
-  border-radius: 20px;
-  overflow: hidden;
+.puyo-showcase-photo {
+  width: 100%;
   aspect-ratio: 16 / 10;
-  border: 2px solid rgba(255, 255, 255, 0.42);
-  box-shadow: 0 20px 38px rgba(5, 14, 36, 0.48);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  border-radius: 18px;
+  background: #e8edf5;
+  box-shadow: 0 12px 26px rgba(5, 14, 36, 0.2);
 }
 
-.puyo-portrait-img {
+.puyo-showcase-photo-img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: center 35%;
   display: block;
-  transition: transform 0.4s ease;
-}
-
-.puyo-portrait-card:hover .puyo-portrait-img {
-  transform: scale(1.04);
-}
-
-.puyo-portrait-gradient {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    180deg,
-    rgba(7, 23, 56, 0.22) 0%,
-    rgba(7, 23, 56, 0.08) 45%,
-    rgba(7, 23, 56, 0.88) 100%
-  );
-}
-
-.puyo-portrait-overlay-top {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-}
-
-.puyo-access-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 11px;
-  border-radius: 999px;
-  background: rgba(7, 23, 56, 0.72);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  color: #ffcf5c;
-}
-
-.puyo-portrait-overlay-bottom {
-  position: absolute;
-  left: 14px;
-  right: 14px;
-  bottom: 12px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.puyo-portrait-location {
-  font-size: 0.86rem;
-  font-weight: 800;
-  color: #ffffff;
-}
-
-.puyo-portrait-caption {
-  font-size: 0.73rem;
-  font-weight: 600;
-  color: rgba(226, 238, 255, 0.84);
-}
-
-.puyo-pending-ring {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-width: 54px;
-  padding: 6px 10px;
-  border-radius: 13px;
-  background: rgba(245, 184, 46, 0.95);
-  color: #071738;
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.28);
-}
-
-.puyo-pending-ring-val {
-  font-size: 1.15rem;
-  font-weight: 800;
-  line-height: 1;
-}
-
-.puyo-pending-ring-lbl {
-  font-size: 0.64rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin-top: 2px;
 }
 
 /* Asymmetrical Bento & Edge-Accented Surfaces */

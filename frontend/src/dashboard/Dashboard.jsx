@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   Sparkles,
-  ShieldCheck,
   RefreshCw,
   ArrowUpRight,
   Clock,
@@ -133,11 +132,7 @@ export default function Dashboard() {
     if (currentNav === 'home' && role === 'OVERALL') {
       return (
         <div className="puyo-stage">
-          {/* Architectural Split Hero Showcase */}
           <section className="puyo-showcase">
-            <div className="puyo-showcase-orb puyo-showcase-orb--one" aria-hidden="true" />
-            <div className="puyo-showcase-orb puyo-showcase-orb--two" aria-hidden="true" />
-
             <div className="puyo-showcase-left">
               <div className="puyo-showcase-topstrip">
                 <span className="puyo-kicker-badge">
@@ -214,36 +209,13 @@ export default function Dashboard() {
               </div>
             </div>
 
-            {/* Framed Community Portrait Card */}
             <div className="puyo-showcase-right">
-              <div className="puyo-portrait-stack">
-                <div className="puyo-portrait-backplate" aria-hidden="true" />
-                <div className="puyo-portrait-card">
-                  <img
-                    src={puyoCommunityPhoto}
-                    alt="Potrero United Youth Organization community"
-                    className="puyo-portrait-img"
-                  />
-                  <div className="puyo-portrait-gradient" />
-
-                  <div className="puyo-portrait-overlay-top">
-                    <span className="puyo-access-pill">
-                      <ShieldCheck size={13} />
-                      <span>{role}</span>
-                    </span>
-                  </div>
-
-                  <div className="puyo-portrait-overlay-bottom">
-                    <div>
-                      <div className="puyo-portrait-location">Barangay Potrero, Malabon</div>
-                      <div className="puyo-portrait-caption">Youth Leadership &amp; Service</div>
-                    </div>
-                    <div className="puyo-pending-ring">
-                      <span className="puyo-pending-ring-val">{pendingNotifCount}</span>
-                      <span className="puyo-pending-ring-lbl">Queue</span>
-                    </div>
-                  </div>
-                </div>
+              <div className="puyo-showcase-photo">
+                <img
+                  src={puyoCommunityPhoto}
+                  alt="Potrero United Youth Organization community"
+                  className="puyo-showcase-photo-img"
+                />
               </div>
             </div>
           </section>

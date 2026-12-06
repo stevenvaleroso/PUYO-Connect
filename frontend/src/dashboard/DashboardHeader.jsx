@@ -14,7 +14,7 @@ import {
 const PAGE_META = {
   home: {
     title: 'Home',
-    description: 'Your organization at a glance',
+    description: 'Create Volunteer Inspire',
     icon: LayoutDashboard,
   },
   financial: {
