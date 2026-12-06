@@ -1025,6 +1025,23 @@ export default function FinancialManager() {
     }
     .desc-title { font-weight: 700; color: #0f172a; }
     .desc-sub { font-size: 11px; color: #475569; margin-top: 2px; }
+    .sign-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 48px;
+      max-width: 760px;
+      margin: 34px auto 0;
+      text-align: center;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .sign-line {
+      width: 78%;
+      margin: 24px auto 8px;
+      border-top: 1px solid #475569;
+    }
+    .sign-grid strong { display: block; font-size: 12px; }
+    .sign-role { margin-top: 3px; color: #475569; font-size: 11px; }
     .footer-note {
       margin-top: 16px;
       padding-top: 12px;
@@ -1090,6 +1107,18 @@ export default function FinancialManager() {
           }
         </tbody>
       </table>
+      <div class="sign-grid">
+        <div>
+          <div class="sign-line"></div>
+          <strong>Prepared By</strong>
+          <div class="sign-role">PUYO Financial Officer</div>
+        </div>
+        <div>
+          <div class="sign-line"></div>
+          <strong>Verified &amp; Approved By</strong>
+          <div class="sign-role">Executive Director</div>
+        </div>
+      </div>
       <div class="footer-note">
         Generated via PUYO Connect Financial Ledger on ${escapeHtml(
           todayStr

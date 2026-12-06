@@ -440,18 +440,8 @@ export default function InventoryManager() {
             : 'background:#fef3c7;color:#92400e;border:1px solid #fcd34d;';
 
         const detailNote = isRequested
-          ? [
-              r.condition_remarks && `Condition / remarks: ${r.condition_remarks}`,
-              r.notes && `Request note: ${r.notes}`,
-            ]
-              .filter(Boolean)
-              .join(' • ') || 'Project material requisition entry'
-          : [
-              r.condition_remarks && `Condition / remarks: ${r.condition_remarks}`,
-              r.remarks && `Return note: ${r.remarks}`,
-            ]
-              .filter(Boolean)
-              .join(' • ') || 'Returned project material entry';
+          ? r.notes || 'Project material requisition entry'
+          : r.remarks || 'Returned project material entry';
 
         if (isRequested) {
           const reqQty = Number(r.requested_qty) || 0;
@@ -467,6 +457,7 @@ export default function InventoryManager() {
                 )})</span></div>
                 <div class="item-sub">${escapeHtml(detailNote)}</div>
               </td>
+              <td class="justify">${escapeHtml(r.condition_remarks || '—')}</td>
               <td class="center">${escapeHtml(r.storage_location || 'Main Storage Room')}</td>
               <td class="center"><strong>${escapeHtml(reqQty)}</strong> ${escapeHtml(
                 r.unit || 'pcs'
@@ -494,6 +485,7 @@ export default function InventoryManager() {
               )})</span></div>
               <div class="item-sub">${escapeHtml(detailNote)}</div>
             </td>
+            <td class="justify">${escapeHtml(r.condition_remarks || '—')}</td>
             <td class="center">${escapeHtml(r.storage_location || 'Main Storage Room')}</td>
             <td class="center" style="color:#047857;"><strong>+${escapeHtml(
               retQty
@@ -549,6 +541,7 @@ export default function InventoryManager() {
           <th>Date</th>
           <th>Batch</th>
           <th>Item Particulars &amp; Notes</th>
+          <th>Condition / Remarks</th>
           <th>Storage</th>
           <th>Requested</th>
           <th>Approved</th>
@@ -562,6 +555,7 @@ export default function InventoryManager() {
           <th>Date</th>
           <th>Batch</th>
           <th>Item Particulars &amp; Remarks</th>
+          <th>Condition / Remarks</th>
           <th>Storage</th>
           <th>Retrieved</th>
           <th>Status</th>
@@ -750,7 +744,7 @@ export default function InventoryManager() {
         <tbody>
           ${
             rowsHtml ||
-            '<tr><td colspan="9" class="center">No records matched the selected project and status.</td></tr>'
+            '<tr><td colspan="10" class="center">No records matched the selected project and status.</td></tr>'
           }
         </tbody>
       </table>
