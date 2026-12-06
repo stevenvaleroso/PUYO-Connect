@@ -227,76 +227,108 @@ body {
 
 /* Top Header */
 .puyo-topbar {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  background: var(--surface-glass);
+  gap: 18px;
+  min-height: 88px;
+  overflow: hidden;
+  background: linear-gradient(112deg, rgba(255, 255, 255, 0.97), rgba(248, 250, 255, 0.94));
   backdrop-filter: blur(16px);
   border: 1px solid rgba(255, 255, 255, 0.95);
-  border-radius: var(--radius-lg);
-  padding: 12px 20px;
-  box-shadow: var(--shadow-soft);
+  border-radius: 20px;
+  padding: 14px 20px;
+  box-shadow: 0 14px 32px -20px rgba(10, 27, 63, 0.34), 0 3px 10px rgba(10, 27, 63, 0.04);
+}
+
+.puyo-topbar::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, var(--puyo-royal), var(--puyo-indigo) 48%, var(--puyo-gold));
+}
+
+.puyo-topbar-brand {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.puyo-topbar-icon {
+  position: relative;
+  display: grid;
+  flex: 0 0 46px;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 15px;
+  color: #ffffff;
+  background: linear-gradient(145deg, #123b91, #315bd5 68%, #5b52d6);
+  box-shadow: 0 9px 18px -8px rgba(22, 73, 184, 0.7);
+}
+
+.puyo-topbar-icon::after {
+  content: '';
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  top: -18px;
+  right: -14px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.puyo-page-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.puyo-page-eyebrow {
+  margin: 0;
+  color: #74829c;
+  font-size: 0.61rem;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+}
+
+.puyo-page-eyebrow span {
+  padding: 0 3px;
+  color: var(--puyo-gold-hover);
 }
 
 .puyo-page-title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 1.15rem;
-  font-weight: 800;
-  letter-spacing: -0.015em;
+  overflow: hidden;
+  margin: 0;
   color: var(--puyo-navy);
+  font-size: 1.1rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.puyo-est-pill {
-  font-size: 0.72rem;
-  font-weight: 700;
-  background: var(--puyo-gold-soft);
-  color: #8f5e00;
-  border: 1px solid rgba(245, 184, 46, 0.5);
-  padding: 3px 10px;
-  border-radius: 999px;
-}
-
-.puyo-search-box {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: #f2f6fd;
-  border: 1px solid #dbe6fa;
-  border-radius: var(--radius-md);
-  padding: 9px 14px;
-  width: 340px;
-  max-width: 100%;
-  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.puyo-search-box:focus-within {
-  background: #ffffff;
-  border-color: var(--puyo-blue-bright);
-  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.14);
-}
-
-.puyo-search-box input {
-  border: none;
-  background: transparent;
-  outline: none;
-  width: 100%;
-  font-family: inherit;
-  font-size: 0.86rem;
+.puyo-page-description {
+  margin: 0;
+  color: #64748b;
+  font-size: 0.74rem;
   font-weight: 500;
-  color: var(--text-main);
-}
-
-.puyo-search-box input::placeholder {
-  color: #8494b2;
 }
 
 .puyo-topbar-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  flex-shrink: 0;
+  gap: 11px;
 }
 
 .puyo-icon-btn {
@@ -335,16 +367,18 @@ body {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 5px 13px 5px 6px;
-  border-radius: 14px;
-  background: linear-gradient(135deg, #f6f9ff 0%, #edf2ff 100%);
-  border: 1px solid #d8e3ff;
-  box-shadow: var(--shadow-xs);
+  min-width: 0;
+  padding: 5px 14px 5px 6px;
+  border: 1px solid rgba(203, 213, 225, 0.72);
+  border-radius: 15px;
+  background: linear-gradient(135deg, #ffffff 0%, #f6f8ff 100%);
+  box-shadow: 0 3px 10px rgba(10, 27, 63, 0.04);
 }
 
 .puyo-avatar {
-  width: 34px;
-  height: 34px;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
   border-radius: 10px;
   background: linear-gradient(135deg, var(--puyo-royal), var(--puyo-indigo));
   color: #ffffff;
@@ -353,6 +387,56 @@ body {
   display: grid;
   place-items: center;
   box-shadow: 0 4px 10px -2px rgba(22, 73, 184, 0.35);
+}
+
+.puyo-profile-copy {
+  min-width: 0;
+}
+
+.puyo-profile-name {
+  overflow: hidden;
+  max-width: 190px;
+  color: #0f172a;
+  font-size: 0.82rem;
+  font-weight: 800;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.puyo-profile-role {
+  margin-top: 2px;
+  color: #63728d;
+  font-size: 0.67rem;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+  text-transform: capitalize;
+}
+
+.puyo-signout-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 13px;
+  border: 1px solid #dfe6f2;
+  border-radius: 13px;
+  color: #394b6a;
+  background: #ffffff;
+  box-shadow: var(--shadow-xs);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.puyo-signout-btn:hover {
+  transform: translateY(-1px);
+  border-color: #fecaca;
+  color: #b42318;
+  background: #fff7f7;
 }
 
 /* Home Stage & Architectural Split Showcase */
@@ -1101,17 +1185,73 @@ body {
   }
 
   .puyo-topbar {
-    flex-wrap: wrap;
     padding: 12px 14px;
-  }
-
-  .puyo-search-box {
-    order: 3;
-    width: 100%;
   }
 }
 
 @media (max-width: 640px) {
+  .puyo-topbar {
+    min-height: 72px;
+    gap: 8px;
+    padding: 10px 11px;
+    border-radius: 16px;
+  }
+
+  .puyo-topbar-brand {
+    gap: 9px;
+  }
+
+  .puyo-mobile-menu-toggle {
+    width: 36px;
+    height: 36px;
+  }
+
+  .puyo-topbar-icon {
+    flex-basis: 38px;
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+  }
+
+  .puyo-page-eyebrow {
+    font-size: 0.53rem;
+    letter-spacing: 0.1em;
+  }
+
+  .puyo-page-title {
+    font-size: 0.9rem;
+  }
+
+  .puyo-page-description,
+  .puyo-profile-copy,
+  .puyo-signout-btn span {
+    display: none;
+  }
+
+  .puyo-topbar-actions {
+    gap: 6px;
+  }
+
+  .puyo-profile-pill {
+    padding: 3px;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .puyo-avatar {
+    flex-basis: 34px;
+    width: 34px;
+    height: 34px;
+  }
+
+  .puyo-signout-btn {
+    width: 38px;
+    min-height: 38px;
+    padding: 0;
+    border-radius: 11px;
+  }
+
   .puyo-showcase {
     padding: 20px 18px;
     border-radius: 20px;

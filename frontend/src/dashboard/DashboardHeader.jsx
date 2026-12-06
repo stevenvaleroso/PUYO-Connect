@@ -1,20 +1,61 @@
-import { LogOut, Menu, Search } from 'lucide-react';
+import {
+  Building2,
+  ClipboardCheck,
+  FileText,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Package,
+  Settings,
+  ShieldCheck,
+  Wallet,
+} from 'lucide-react';
 
-const TITLES = {
-  home: 'Home',
-  financial: 'Financial Records',
-  inventory: 'Equipment Inventory',
-  requests: 'Requests & Approvals',
-  documents: 'Organization Documents',
-  organizations: 'Partner Organizations',
-  roles: 'Roles & Access',
-  settings: 'Account Settings',
+const PAGE_META = {
+  home: {
+    title: 'Home',
+    description: 'Your organization at a glance',
+    icon: LayoutDashboard,
+  },
+  financial: {
+    title: 'Financial Records',
+    description: 'Track funds, expenses, and contributions',
+    icon: Wallet,
+  },
+  inventory: {
+    title: 'Equipment Inventory',
+    description: 'Manage supplies and equipment',
+    icon: Package,
+  },
+  requests: {
+    title: 'Requests & Approvals',
+    description: 'Review pending requests and returns',
+    icon: ClipboardCheck,
+  },
+  documents: {
+    title: 'Organization Documents',
+    description: 'Keep important records organized',
+    icon: FileText,
+  },
+  organizations: {
+    title: 'Partner Organizations',
+    description: 'Manage your community partnerships',
+    icon: Building2,
+  },
+  roles: {
+    title: 'Roles & Access',
+    description: 'Manage workspace permissions',
+    icon: ShieldCheck,
+  },
+  settings: {
+    title: 'Account Settings',
+    description: 'Manage your profile and preferences',
+    icon: Settings,
+  },
 };
 
 export default function DashboardHeader({
   activeNav,
-  searchQuery,
-  onSearchChange,
   user,
   role,
   onLogout,
@@ -28,6 +69,8 @@ export default function DashboardHeader({
     .map((part) => part[0])
     .join('')
     .toUpperCase();
+  const page = PAGE_META[activeNav] || PAGE_META.home;
+  const PageIcon = page.icon;
 
   return (
     <header className="puyo-topbar">
@@ -42,41 +85,33 @@ export default function DashboardHeader({
         </button>
       )}
 
-      <div className="puyo-page-title">
-        <span>{TITLES[activeNav] || 'Dashboard'}</span>
-        <span className="puyo-est-pill">PUYO Connect</span>
-      </div>
-
-      <div className="puyo-search-box">
-        <Search size={16} color="#64748b" />
-        <input
-          type="text"
-          value={searchQuery}
-          onChange={(event) => onSearchChange(event.target.value)}
-          placeholder="Search records or documents..."
-          aria-label="Search records or documents"
-        />
+      <div className="puyo-topbar-brand">
+        <span className="puyo-topbar-icon" aria-hidden="true">
+          <PageIcon size={20} />
+        </span>
+        <div className="puyo-page-copy">
+          <p className="puyo-page-eyebrow">PUYO CONNECT <span>•</span> WORKSPACE</p>
+          <h1 className="puyo-page-title">{page.title}</h1>
+          <p className="puyo-page-description">{page.description}</p>
+        </div>
       </div>
 
       <div className="puyo-topbar-actions">
         <div className="puyo-profile-pill">
           <div className="puyo-avatar">{initials || 'U'}</div>
-          <div>
-            <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#0f172a', lineHeight: 1.2 }}>
-              {displayName}
-            </div>
-            <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#5b6b88' }}>
-              {role || 'User'}
-            </div>
+          <div className="puyo-profile-copy">
+            <div className="puyo-profile-name">{displayName}</div>
+            <div className="puyo-profile-role">{role || 'User'}</div>
           </div>
         </div>
         <button
           type="button"
-          className="puyo-icon-btn"
+          className="puyo-signout-btn"
           aria-label="Sign out"
           onClick={onLogout}
         >
-          <LogOut size={18} />
+          <LogOut size={17} />
+          <span>Sign out</span>
         </button>
       </div>
     </header>

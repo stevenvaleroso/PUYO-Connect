@@ -3,7 +3,6 @@ import { ArrowRight, Check, X } from 'lucide-react';
 import { inventoryService } from '../services/inventoryService';
 
 export default function RequestsApproval({
-  searchQuery = '',
   onPendingCountChange,
   preview = false,
   onViewAll,
@@ -65,30 +64,6 @@ export default function RequestsApproval({
   useEffect(() => {
     loadReviewItems();
   }, []);
-
-  const filteredRequests = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return requestItems;
-    return requestItems.filter(
-      (r) =>
-        (r.project_name || '').toLowerCase().includes(q) ||
-        (r.item_name || '').toLowerCase().includes(q) ||
-        (r.requested_by || '').toLowerCase().includes(q) ||
-        (r.storage_location || '').toLowerCase().includes(q)
-    );
-  }, [requestItems, searchQuery]);
-
-  const filteredRetrievals = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return retrievalItems;
-    return retrievalItems.filter(
-      (r) =>
-        (r.project_name || '').toLowerCase().includes(q) ||
-        (r.item_name || '').toLowerCase().includes(q) ||
-        (r.returned_by || '').toLowerCase().includes(q) ||
-        (r.storage_location || '').toLowerCase().includes(q)
-    );
-  }, [retrievalItems, searchQuery]);
 
   const handleReviewRequestItem = async (requestItemId, decision, fallbackQty) => {
     setFeedback(null);
@@ -204,8 +179,8 @@ export default function RequestsApproval({
           <p className="puyo-section-sub">Loading requests...</p>
         ) : (
           <div style={{ display: 'grid', gap: 16 }}>
-            {renderPreviewRows('Requests', filteredRequests, false)}
-            {renderPreviewRows('Returns', filteredRetrievals, true)}
+            {renderPreviewRows('Requests', requestItems, false)}
+            {renderPreviewRows('Returns', retrievalItems, true)}
           </div>
         )}
       </section>
@@ -278,7 +253,7 @@ export default function RequestsApproval({
                 </tr>
               </thead>
               <tbody>
-                {filteredRequests.map((r) => (
+                {requestItems.map((r) => (
                   <tr key={r.request_item_id}>
                     <td>
                       <strong>{r.project_name}</strong>
@@ -365,7 +340,7 @@ export default function RequestsApproval({
                     </td>
                   </tr>
                 ))}
-                {filteredRequests.length === 0 && (
+                {requestItems.length === 0 && (
                   <tr>
                     <td colSpan="7" style={{ textAlign: 'center', color: '#64748b' }}>
                       No requested project items yet.
@@ -407,7 +382,7 @@ export default function RequestsApproval({
                 </tr>
               </thead>
               <tbody>
-                {filteredRetrievals.map((r) => (
+                {retrievalItems.map((r) => (
                   <tr key={r.retrieval_item_id}>
                     <td>
                       <strong>{r.project_name}</strong>
@@ -459,7 +434,7 @@ export default function RequestsApproval({
                     </td>
                   </tr>
                 ))}
-                {filteredRetrievals.length === 0 && (
+                {retrievalItems.length === 0 && (
                   <tr>
                     <td colSpan="7" style={{ textAlign: 'center', color: '#64748b' }}>
                       No retrieval items submitted yet.

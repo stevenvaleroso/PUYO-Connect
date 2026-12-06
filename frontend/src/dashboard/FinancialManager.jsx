@@ -310,7 +310,7 @@ function EvidenceUploadButton({ file, onSelect, label = 'Upload Evidence' }) {
   );
 }
 
-export default function FinancialManager({ searchQuery = '' }) {
+export default function FinancialManager() {
   const todayStr = new Date().toISOString().slice(0, 10);
 
   const [records, setRecords] = useState([]);
@@ -682,23 +682,6 @@ export default function FinancialManager({ searchQuery = '' }) {
     return list;
   }, [records, knownProjects]);
 
-  const filteredRecords = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return records;
-    return records.filter(
-      (r) =>
-        (r.project_name || '').toLowerCase().includes(q) ||
-        (r.description || '').toLowerCase().includes(q) ||
-        (r.unit || '').toLowerCase().includes(q) ||
-        (r.entry_category || '').toLowerCase().includes(q) ||
-        (r.party_name || '').toLowerCase().includes(q) ||
-        (r.reference_no || '').toLowerCase().includes(q) ||
-        (r.payment_method || '').toLowerCase().includes(q) ||
-        (r.recorded_by || '').toLowerCase().includes(q) ||
-        (r.notes || '').toLowerCase().includes(q)
-    );
-  }, [records, searchQuery]);
-
   const targetRows = useMemo(() => {
     if (!selectedScopeTarget) return [];
     return records.filter((r) => {
@@ -864,7 +847,7 @@ export default function FinancialManager({ searchQuery = '' }) {
 
   const handleExportStyledPdf = () => {
     const scopeLabel = selectedScopeTarget || 'All Projects & General (Organization-wide)';
-    const rowsToPrint = selectedScopeTarget ? targetRows : filteredRecords;
+    const rowsToPrint = selectedScopeTarget ? targetRows : records;
     const reportTotals = computeTotalsFromRows(rowsToPrint);
     const totalsToPrint = selectedScopeTarget
       ? targetTotals
@@ -2051,7 +2034,7 @@ export default function FinancialManager({ searchQuery = '' }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredRecords.map((r) => {
+                  {records.map((r) => {
                     const isInc = r.flow_type === 'income';
                     const evUrl = resolveEvidenceUrl(r.evidence_path);
                     return (
@@ -2145,7 +2128,7 @@ export default function FinancialManager({ searchQuery = '' }) {
                       </tr>
                     );
                   })}
-                  {filteredRecords.length === 0 && (
+                  {records.length === 0 && (
                     <tr>
                       <td colSpan="8" style={{ textAlign: 'center', color: '#64748b' }}>
                         No financial or liquidation entries yet.

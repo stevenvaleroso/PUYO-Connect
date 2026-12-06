@@ -33,7 +33,6 @@ export default function Dashboard() {
   const role = normalizeRole(user?.role);
 
   const [activeNav, setActiveNav] = useState(() => getDefaultNavForRole(role));
-  const [searchQuery, setSearchQuery] = useState('');
   const [pendingNotifCount, setPendingNotifCount] = useState(0);
   const [refreshTick, setRefreshTick] = useState(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -108,9 +107,9 @@ export default function Dashboard() {
 
   const renderPageContent = () => {
     const pageMap = {
-      inventory: <InventoryManager key={`inv-${refreshTick}`} searchQuery={searchQuery} />,
-      financial: <FinancialManager key={`fin-${refreshTick}`} searchQuery={searchQuery} />,
-      documents: <SecretariatLibrary key={`doc-${refreshTick}`} searchQuery={searchQuery} />,
+      inventory: <InventoryManager key={`inv-${refreshTick}`} />,
+      financial: <FinancialManager key={`fin-${refreshTick}`} />,
+      documents: <SecretariatLibrary key={`doc-${refreshTick}`} />,
       settings: (
         <AccountSettings
           key={`settings-${refreshTick}`}
@@ -124,7 +123,6 @@ export default function Dashboard() {
       pageMap.requests = (
         <RequestsApproval
           key={`req-${refreshTick}`}
-          searchQuery={searchQuery}
           onPendingCountChange={setPendingNotifCount}
         />
       );
@@ -258,7 +256,6 @@ export default function Dashboard() {
           <section className="puyo-asym-bento">
             <div className="puyo-surface puyo-surface--gold-edge">
               <RequestsApproval
-                searchQuery={searchQuery}
                 onPendingCountChange={setPendingNotifCount}
                 preview
                 onViewAll={() => handleSelectNav('requests')}
@@ -304,8 +301,6 @@ export default function Dashboard() {
       <main className="puyo-main">
         <DashboardHeader
           activeNav={currentNav}
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
           user={user}
           role={role}
           onLogout={logout}
