@@ -1090,7 +1090,7 @@ export default function OrganizationRoster() {
           {/* 1. Executives */}
           {renderSection(
             'Executives',
-            'Executive leadership including Finance Officer.',
+            'Executive Leadership Committee.',
             groupedMembers.executives
           )}
 
