@@ -1,18 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import db from '../config/db.js';
-import { UPLOADS_ROOT } from '../utils/uploadPaths.js';
-
-async function removeFailedUpload(filePath) {
-  if (!filePath) return;
-  try {
-    await fs.promises.unlink(filePath);
-  } catch (error) {
-    if (error.code !== 'ENOENT') {
-      console.error('Failed to clean up uploaded document:', error);
-    }
-  }
-}
+import { createStoredFilename, UPLOADS_ROOT } from '../utils/uploadPaths.js';
 
 export async function listDocuments(req, res) {
   try {
@@ -64,9 +53,10 @@ export async function uploadDocument(req, res) {
   } = req.body;
 
   if (!String(title).trim() || !String(issued_by).trim()) {
-    await removeFailedUpload(req.file.path);
     return res.status(400).json({ message: 'Document title and issued/prepared by are required.' });
   }
+
+  const storedFilename = createStoredFilename(req.file.originalname);
 
   try {
     const cleanDate =
@@ -77,8 +67,8 @@ export async function uploadDocument(req, res) {
     const [result] = await db.query(
       `INSERT INTO secretariat_documents
         (doc_code, title, doc_type, project_or_committee, issued_by, document_date, summary,
-         file_name, stored_filename, mime_type, file_size)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         file_name, stored_filename, mime_type, file_size, file_data)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         String(doc_code || '').trim() || `SEC-${Date.now().toString().slice(-5)}`,
         String(title).trim(),
@@ -88,9 +78,10 @@ export async function uploadDocument(req, res) {
         cleanDate,
         String(summary || '').trim(),
         String(req.file.originalname || '').slice(0, 255),
-        req.file.filename,
+        storedFilename,
         String(req.file.mimetype || '').slice(0, 120),
         Number(req.file.size) || 0,
+        req.file.buffer,
       ]
     );
 
@@ -100,10 +91,38 @@ export async function uploadDocument(req, res) {
     });
   } catch (err) {
     console.error('uploadDocument error:', err);
-    await removeFailedUpload(req.file.path);
     res.status(500).json({
       message: err?.sqlMessage || err?.message || 'Failed to save document record',
     });
+  }
+}
+
+export async function serveDocumentFile(req, res) {
+  const filename = String(req.params.filename || '');
+  if (!filename || path.basename(filename) !== filename) {
+    return res.status(400).json({ message: 'Invalid document filename.' });
+  }
+
+  try {
+    const [[file]] = await db.query(
+      `SELECT file_data, mime_type
+       FROM secretariat_documents
+       WHERE stored_filename = ?
+       ORDER BY id DESC
+       LIMIT 1`,
+      [filename]
+    );
+
+    if (!file?.file_data) {
+      return res.status(404).json({ message: 'Document file not found.' });
+    }
+
+    res.set('Content-Type', file.mime_type || 'application/octet-stream');
+    res.set('X-Content-Type-Options', 'nosniff');
+    return res.send(file.file_data);
+  } catch (err) {
+    console.error('serveDocumentFile error:', err);
+    return res.status(500).json({ message: 'Failed to load document file.' });
   }
 }
 

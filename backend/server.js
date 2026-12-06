@@ -14,7 +14,9 @@ import {
   EVIDENCE_UPLOAD_DIR,
   LEGACY_EVIDENCE_UPLOAD_DIR,
 } from './middleware/evidenceUpload.js';
-import { UPLOADS_DIR_CONFIGURED } from './utils/uploadPaths.js';
+import { serveDocumentFile } from './controllers/documentController.js';
+import { serveOfficerPhoto } from './controllers/organizationController.js';
+import { serveFinancialEvidence } from './controllers/financialController.js';
 import { requireAuth, requireRoles } from './middleware/authMiddleware.js';
 
 const app = express();
@@ -68,6 +70,10 @@ app.use('/uploads/financialevidence', express.static(EVIDENCE_UPLOAD_DIR));
 app.use('/uploads/financial-evidence', express.static(LEGACY_EVIDENCE_UPLOAD_DIR));
 app.use('/uploads/secretariat', express.static(SECRETARIAT_UPLOAD_DIR));
 app.use('/uploads/officers', express.static(OFFICER_PHOTO_UPLOAD_DIR));
+app.get('/uploads/secretariat/:filename', serveDocumentFile);
+app.get('/uploads/officers/:filename', serveOfficerPhoto);
+app.get('/uploads/financialevidence/:filename', serveFinancialEvidence);
+app.get('/uploads/financial-evidence/:filename', serveFinancialEvidence);
 
 app.get('/', (req, res) => {
   res.json({
@@ -82,7 +88,6 @@ app.get('/api/health', async (req, res) => {
       status: 'success',
       message: 'PUYO Connect API and MySQL are connected!',
       database: result[0].connected,
-      persistentUploadStorageConfigured: UPLOADS_DIR_CONFIGURED,
     });
   } catch (error) {
     console.error('Healthcheck DB error:', error);

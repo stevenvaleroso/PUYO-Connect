@@ -5,6 +5,7 @@ import {
   EVIDENCE_UPLOAD_DIR,
   LEGACY_EVIDENCE_UPLOAD_DIR,
 } from '../middleware/evidenceUpload.js';
+import { createStoredFilename } from '../utils/uploadPaths.js';
 
 const GENERAL_LABEL = 'General / Org-wide';
 const VALID_FLOW_TYPES = ['income', 'outcome'];
@@ -195,22 +196,22 @@ export async function getFinancialOverview(req, res) {
 }
 
 export async function createFinancialRecord(req, res) {
-  const evidencePath = req.file ? `${EVIDENCE_URL_PREFIX}${req.file.filename}` : '';
+  const evidenceFilename = req.file ? createStoredFilename(req.file.originalname) : '';
+  const evidencePath = evidenceFilename ? `${EVIDENCE_URL_PREFIX}${evidenceFilename}` : '';
   const { error, value } = validateAndCleanRow({
     ...req.body,
     evidence_path: evidencePath,
   });
 
   if (error) {
-    if (evidencePath) removeEvidenceFile(evidencePath);
     return res.status(400).json({ message: error });
   }
 
   try {
     const [result] = await db.query(
       `INSERT INTO financial_records
-        (event_name, project_name, flow_type, entry_category, description, quantity, unit, party_name, reference_no, payment_method, amount, entry_date, recorded_by, notes, evidence_path)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        (event_name, project_name, flow_type, entry_category, description, quantity, unit, party_name, reference_no, payment_method, amount, entry_date, recorded_by, notes, evidence_path, evidence_data, evidence_mime_type)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         value.project_name,
         value.project_name,
@@ -227,6 +228,8 @@ export async function createFinancialRecord(req, res) {
         value.recorded_by,
         value.notes,
         value.evidence_path,
+        req.file?.buffer || null,
+        req.file?.mimetype || null,
       ]
     );
 
@@ -236,7 +239,6 @@ export async function createFinancialRecord(req, res) {
       message: 'Financial entry saved',
     });
   } catch (err) {
-    if (evidencePath) removeEvidenceFile(evidencePath);
     console.error('createFinancialRecord error:', err);
     res.status(500).json({
       message: err?.sqlMessage || err?.message || 'Failed to save financial entry',
@@ -259,12 +261,16 @@ export async function createFinancialRecordsBatch(req, res) {
   const filesByField = new Map();
   if (Array.isArray(req.files)) {
     for (const file of req.files) {
-      filesByField.set(file.fieldname, `${EVIDENCE_URL_PREFIX}${file.filename}`);
+      const filename = createStoredFilename(file.originalname);
+      filesByField.set(file.fieldname, {
+        path: `${EVIDENCE_URL_PREFIX}${filename}`,
+        buffer: file.buffer,
+        mimeType: file.mimetype,
+      });
     }
   }
 
   if (rawItems.length === 0) {
-    for (const p of filesByField.values()) removeEvidenceFile(p);
     return res.status(400).json({ message: 'Add at least one financial row before saving' });
   }
 
@@ -281,16 +287,20 @@ export async function createFinancialRecordsBatch(req, res) {
   const cleanedRows = [];
   for (let i = 0; i < rawItems.length; i += 1) {
     const item = rawItems[i];
-    const rowEvidence = filesByField.get(`evidence_${i}`) || item.evidence_path || '';
+    const evidenceFile = filesByField.get(`evidence_${i}`);
+    const rowEvidence = evidenceFile?.path || item.evidence_path || '';
     const { error, value } = validateAndCleanRow(
       { ...item, evidence_path: rowEvidence },
       sharedContext
     );
     if (error) {
-      for (const p of filesByField.values()) removeEvidenceFile(p);
       return res.status(400).json({ message: error });
     }
-    cleanedRows.push(value);
+    cleanedRows.push({
+      ...value,
+      evidence_data: evidenceFile?.buffer || null,
+      evidence_mime_type: evidenceFile?.mimeType || null,
+    });
   }
 
   let conn;
@@ -302,8 +312,8 @@ export async function createFinancialRecordsBatch(req, res) {
     for (const row of cleanedRows) {
       const [result] = await conn.query(
         `INSERT INTO financial_records
-          (event_name, project_name, flow_type, entry_category, description, quantity, unit, party_name, reference_no, payment_method, amount, entry_date, recorded_by, notes, evidence_path)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          (event_name, project_name, flow_type, entry_category, description, quantity, unit, party_name, reference_no, payment_method, amount, entry_date, recorded_by, notes, evidence_path, evidence_data, evidence_mime_type)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           row.project_name,
           row.project_name,
@@ -320,6 +330,8 @@ export async function createFinancialRecordsBatch(req, res) {
           row.recorded_by,
           row.notes,
           row.evidence_path,
+          row.evidence_data,
+          row.evidence_mime_type,
         ]
       );
       insertedIds.push(result.insertId);
@@ -339,7 +351,6 @@ export async function createFinancialRecordsBatch(req, res) {
         console.error('createFinancialRecordsBatch rollback error:', rollbackError);
       }
     }
-    for (const p of filesByField.values()) removeEvidenceFile(p);
     console.error('createFinancialRecordsBatch error:', err);
     res.status(500).json({
       message: err?.sqlMessage || err?.message || 'Failed to save batch financial entries',
@@ -352,7 +363,6 @@ export async function createFinancialRecordsBatch(req, res) {
 export async function updateFinancialRecord(req, res) {
   const recordId = Number(req.params.id);
   if (!Number.isInteger(recordId) || recordId <= 0) {
-    if (req.file) removeEvidenceFile(`${EVIDENCE_URL_PREFIX}${req.file.filename}`);
     return res.status(400).json({ message: 'Invalid financial record ID' });
   }
 
@@ -363,12 +373,10 @@ export async function updateFinancialRecord(req, res) {
       [recordId]
     );
     if (existingRows.length === 0) {
-      if (req.file) removeEvidenceFile(`${EVIDENCE_URL_PREFIX}${req.file.filename}`);
       return res.status(404).json({ message: 'Financial record not found' });
     }
     existingRow = existingRows[0];
   } catch (err) {
-    if (req.file) removeEvidenceFile(`${EVIDENCE_URL_PREFIX}${req.file.filename}`);
     console.error('updateFinancialRecord lookup error:', err);
     return res.status(500).json({
       message: err?.sqlMessage || err?.message || 'Failed to find financial record',
@@ -380,7 +388,7 @@ export async function updateFinancialRecord(req, res) {
 
   let nextEvidencePath = existingRow.evidence_path || '';
   if (req.file) {
-    nextEvidencePath = `${EVIDENCE_URL_PREFIX}${req.file.filename}`;
+    nextEvidencePath = `${EVIDENCE_URL_PREFIX}${createStoredFilename(req.file.originalname)}`;
   } else if (removeExistingEvidence) {
     nextEvidencePath = '';
   }
@@ -391,7 +399,6 @@ export async function updateFinancialRecord(req, res) {
   });
 
   if (error) {
-    if (req.file) removeEvidenceFile(`${EVIDENCE_URL_PREFIX}${req.file.filename}`);
     return res.status(400).json({ message: error });
   }
 
@@ -412,7 +419,17 @@ export async function updateFinancialRecord(req, res) {
            entry_date = ?,
            recorded_by = ?,
            notes = ?,
-           evidence_path = ?
+           evidence_path = ?,
+           evidence_data = CASE
+             WHEN ? = 1 THEN ?
+             WHEN ? = 1 THEN NULL
+             ELSE evidence_data
+           END,
+           evidence_mime_type = CASE
+             WHEN ? = 1 THEN ?
+             WHEN ? = 1 THEN NULL
+             ELSE evidence_mime_type
+           END
        WHERE id = ?`,
       [
         value.project_name,
@@ -430,6 +447,12 @@ export async function updateFinancialRecord(req, res) {
         value.recorded_by,
         value.notes,
         value.evidence_path,
+        req.file ? 1 : 0,
+        req.file?.buffer || null,
+        removeExistingEvidence ? 1 : 0,
+        req.file ? 1 : 0,
+        req.file?.mimetype || null,
+        removeExistingEvidence ? 1 : 0,
         recordId,
       ]
     );
@@ -447,11 +470,50 @@ export async function updateFinancialRecord(req, res) {
       message: 'Financial record updated',
     });
   } catch (err) {
-    if (req.file) removeEvidenceFile(`${EVIDENCE_URL_PREFIX}${req.file.filename}`);
     console.error('updateFinancialRecord error:', err);
     res.status(500).json({
       message: err?.sqlMessage || err?.message || 'Failed to update financial record',
     });
+  }
+}
+
+export async function serveFinancialEvidence(req, res) {
+  const filename = String(req.params.filename || '');
+  if (!filename || path.basename(filename) !== filename) {
+    return res.status(400).json({ message: 'Invalid evidence filename.' });
+  }
+
+  try {
+    const [[evidence]] = await db.query(
+      `SELECT evidence_data, evidence_mime_type
+       FROM financial_records
+       WHERE evidence_path IN (?, ?)
+       ORDER BY id DESC
+       LIMIT 1`,
+      [
+        `${EVIDENCE_URL_PREFIX}${filename}`,
+        `${LEGACY_EVIDENCE_URL_PREFIX}${filename}`,
+      ]
+    );
+
+    if (!evidence?.evidence_data) {
+      return res.status(404).json({ message: 'Financial evidence not found.' });
+    }
+
+    const extension = path.extname(filename).toLowerCase();
+    const mimeType = evidence.evidence_mime_type || ({
+      '.jpg': 'image/jpeg',
+      '.jpeg': 'image/jpeg',
+      '.png': 'image/png',
+      '.webp': 'image/webp',
+      '.gif': 'image/gif',
+    }[extension] || 'application/octet-stream');
+    res.set('Content-Type', mimeType);
+    res.set('X-Content-Type-Options', 'nosniff');
+    return res.send(evidence.evidence_data);
+  } catch (err) {
+    console.error('serveFinancialEvidence error:', err);
+    return res.status(500).json({ message: 'Failed to load financial evidence.' });
   }
 }
 

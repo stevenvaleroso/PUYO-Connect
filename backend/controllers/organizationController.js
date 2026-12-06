@@ -1,4 +1,6 @@
 import db from '../config/db.js';
+import path from 'path';
+import { createStoredFilename } from '../utils/uploadPaths.js';
 
 // ==================================================
 // CONFIGURATION
@@ -365,12 +367,14 @@ export async function uploadOfficerPhoto(req, res) {
     });
   }
 
+  const photoFilename = createStoredFilename(req.file.originalname);
+
   try {
     const [result] = await db.query(
       `UPDATE ${TABLE}
-       SET photo_filename = ?
+       SET photo_filename = ?, photo_data = ?, photo_mime_type = ?
        WHERE id = ?`,
-      [req.file.filename, id]
+      [photoFilename, req.file.buffer, req.file.mimetype, id]
     );
 
     if (result.affectedRows === 0) {
@@ -383,10 +387,47 @@ export async function uploadOfficerPhoto(req, res) {
     return res.status(200).json({
       success: true,
       message: 'Officer photo uploaded successfully.',
-      photo_filename: req.file.filename,
+      photo_filename: photoFilename,
     });
   } catch (error) {
     return sendDatabaseError(res, 'Failed to upload officer photo', error);
+  }
+}
+
+export async function serveOfficerPhoto(req, res) {
+  const filename = String(req.params.filename || '');
+  if (!filename || path.basename(filename) !== filename) {
+    return res.status(400).json({ success: false, message: 'Invalid photo filename.' });
+  }
+
+  try {
+    const [[photo]] = await db.query(
+      `SELECT photo_data, photo_mime_type
+       FROM ${TABLE}
+       WHERE photo_filename = ?
+       ORDER BY id DESC
+       LIMIT 1`,
+      [filename]
+    );
+
+    if (!photo?.photo_data) {
+      return res.status(404).json({ success: false, message: 'Officer photo not found.' });
+    }
+
+    const extension = path.extname(filename).toLowerCase();
+    const mimeType = photo.photo_mime_type || ({
+      '.jpg': 'image/jpeg',
+      '.jpeg': 'image/jpeg',
+      '.png': 'image/png',
+      '.webp': 'image/webp',
+      '.gif': 'image/gif',
+    }[extension] || 'application/octet-stream');
+    res.set('Content-Type', mimeType);
+    res.set('X-Content-Type-Options', 'nosniff');
+    return res.send(photo.photo_data);
+  } catch (error) {
+    console.error('serveOfficerPhoto error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to load officer photo.' });
   }
 }
 

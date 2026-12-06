@@ -2,10 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { Router } from 'express';
 import multer from 'multer';
-import {
-  UPLOADS_ROOT,
-  requirePersistentUploadStorage,
-} from '../utils/uploadPaths.js';
+import { UPLOADS_ROOT } from '../utils/uploadPaths.js';
 import {
   listDocuments,
   uploadDocument,
@@ -15,20 +12,8 @@ import {
 export const SECRETARIAT_UPLOAD_DIR = path.join(UPLOADS_ROOT, 'secretariat');
 fs.mkdirSync(SECRETARIAT_UPLOAD_DIR, { recursive: true });
 
-const storage = multer.diskStorage({
-  destination: (_req, _file, cb) => cb(null, SECRETARIAT_UPLOAD_DIR),
-  filename: (_req, file, cb) => {
-    const ext = path.extname(file.originalname || '');
-    const base = path
-      .basename(file.originalname || 'doc', ext)
-      .replace(/[^a-zA-Z0-9_-]+/g, '-')
-      .slice(0, 50);
-    cb(null, `${Date.now()}-${base}${ext}`);
-  },
-});
-
 const upload = multer({
-  storage,
+  storage: multer.memoryStorage(),
   limits: { fileSize: 20 * 1024 * 1024 }, // 20 MB limit
 });
 
@@ -53,7 +38,7 @@ function handleDocumentUpload(req, res, next) {
 const router = Router();
 
 router.get('/', listDocuments);
-router.post('/', requirePersistentUploadStorage, handleDocumentUpload, uploadDocument);
+router.post('/', handleDocumentUpload, uploadDocument);
 router.delete('/:id', deleteDocument);
 
 export default router;

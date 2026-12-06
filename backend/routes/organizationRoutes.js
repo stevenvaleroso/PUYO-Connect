@@ -2,10 +2,7 @@ import { Router } from 'express';
 import fs from 'fs';
 import path from 'path';
 import multer from 'multer';
-import {
-  UPLOADS_ROOT,
-  requirePersistentUploadStorage,
-} from '../utils/uploadPaths.js';
+import { UPLOADS_ROOT } from '../utils/uploadPaths.js';
 import {
   listOfficers,
   createOfficer,
@@ -19,16 +16,7 @@ fs.mkdirSync(OFFICER_PHOTO_UPLOAD_DIR, { recursive: true });
 
 const allowedMimeTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
 const photoUpload = multer({
-  storage: multer.diskStorage({
-    destination: (_req, _file, callback) => callback(null, OFFICER_PHOTO_UPLOAD_DIR),
-    filename: (_req, file, callback) => {
-      const extension = path.extname(file.originalname || '').toLowerCase();
-      const safeExtension = ['.jpg', '.jpeg', '.png', '.webp', '.gif'].includes(extension)
-        ? extension
-        : '.jpg';
-      callback(null, `${Date.now()}-${Math.round(Math.random() * 1e9)}${safeExtension}`);
-    },
-  }),
+  storage: multer.memoryStorage(),
   fileFilter: (_req, file, callback) => {
     if (allowedMimeTypes.has(String(file.mimetype || '').toLowerCase())) {
       callback(null, true);
@@ -65,7 +53,6 @@ router.post('/officers', createOfficer);
 router.put('/officers/:id', updateOfficer);
 router.post(
   '/officers/:id/photo',
-  requirePersistentUploadStorage,
   handlePhotoUpload,
   uploadOfficerPhoto
 );
