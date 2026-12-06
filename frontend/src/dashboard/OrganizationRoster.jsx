@@ -4,7 +4,6 @@ import { organizationService } from '../services/organizationService';
 
 const GROUPS = [
   { value: 'PUYO_EXECUTIVE', label: 'PUYO Executive' },
-  { value: 'PUYO_LEAD', label: 'PUYO Lead' },
   { value: 'PROGRAM_COMMITTEE', label: 'Program Committee' },
   { value: 'JR_ADVISER', label: 'Jr Adviser' },
   { value: 'SK', label: 'Sangguniang Kabataan (SK)' },
@@ -153,7 +152,7 @@ function comparePositions(a, b) {
 
 function getRosterGroup(member) {
   const explicitGroup = String(member.roster_group || '').trim().toUpperCase();
-  if (explicitGroup === 'PUYO_LEAD') return 'PUYO_LEAD';
+  if (explicitGroup === 'PUYO_LEAD') return 'PUYO_EXECUTIVE';
   if (explicitGroup === 'SK') return 'SK';
   if (explicitGroup === 'JR_ADVISER') return 'JR_ADVISER';
   if (explicitGroup === 'PROGRAM_COMMITTEE') return 'PROGRAM_COMMITTEE';
@@ -183,7 +182,6 @@ function getInitials(name) {
 }
 
 function getGroupColor(group) {
-  if (group === 'PUYO_LEAD') return ['#1d4ed8', '#dbeafe'];
   if (group === 'PROGRAM_COMMITTEE') return ['#7c3aed', '#ede9fe'];
   if (group === 'JR_ADVISER') return ['#0369a1', '#e0f2fe'];
   if (group === 'SK') return ['#b45309', '#fef3c7'];
@@ -274,16 +272,13 @@ export default function OrganizationRoster() {
 
   const groupedMembers = useMemo(() => {
     const executives = [];
-    const puyoLeads = [];
     const advisers = [];
     const sk = [];
     const committees = new Map();
 
     for (const member of members) {
       const group = getRosterGroup(member);
-      if (group === 'PUYO_LEAD') {
-        puyoLeads.push(member);
-      } else if (group === 'SK') {
+      if (group === 'SK') {
         sk.push(member);
       } else if (group === 'JR_ADVISER') {
         advisers.push(member);
@@ -298,7 +293,6 @@ export default function OrganizationRoster() {
     }
 
     executives.sort(comparePositions);
-    puyoLeads.sort(compareNames);
     advisers.sort(compareNames);
     sk.sort(comparePositions);
 
@@ -324,7 +318,6 @@ export default function OrganizationRoster() {
 
     return {
       executives,
-      puyoLeads,
       programLeads,
       advisers,
       sk,
@@ -1042,7 +1035,7 @@ export default function OrganizationRoster() {
           Organization Roster
         </h1>
         <p style={{ margin: 0, color: 'rgba(232, 241, 255, 0.9)', fontSize: '0.84rem' }}>
-          Order: Executives, PUYO Leads, Program Leads, Program Officers, Jr Adviser, and SK. Click a photo to view.
+          Order: Executives, Program Leads, Program Officers, Jr Adviser, and SK. Click a photo to view.
         </p>
       </section>
 
@@ -1100,8 +1093,6 @@ export default function OrganizationRoster() {
             'Executive leadership including Finance Officer.',
             groupedMembers.executives
           )}
-
-          {renderSection('PUYO Leads', 'PUYO leadership.', groupedMembers.puyoLeads)}
 
           {/* Program Leads (alphabetical by program committee title) */}
           {renderSection(

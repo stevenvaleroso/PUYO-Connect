@@ -443,7 +443,7 @@ body {
 .puyo-stage {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 20px;
 }
 
 .puyo-showcase {
@@ -452,15 +452,13 @@ body {
   display: grid;
   grid-template-columns: 1.38fr 0.92fr;
   align-items: center;
-  gap: 32px;
-  padding: 32px 36px;
-  border-radius: var(--radius-2xl);
+  gap: 28px;
+  padding: 28px 32px;
+  border-radius: 24px;
   color: #ffffff;
   background: linear-gradient(128deg, #071738 0%, #103585 48%, #2548c7 82%, #4338ca 100%);
-  box-shadow:
-    var(--shadow-hero),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 18px 38px -22px rgba(7, 23, 56, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.16);
 }
 
 .puyo-showcase-orb {
@@ -565,12 +563,23 @@ body {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding: 7px;
-  border-radius: 16px;
-  background: rgba(7, 23, 56, 0.44);
-  backdrop-filter: blur(14px);
+  gap: 7px;
+  padding: 6px;
+  border-radius: 15px;
+  background: rgba(7, 23, 56, 0.34);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.puyo-dock-records {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
   border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.07);
 }
 
 .puyo-dock-btn {
@@ -618,6 +627,7 @@ body {
 }
 
 .puyo-dock-sync {
+  flex: 0 0 36px;
   width: 36px;
   height: 36px;
   border-radius: 11px;
@@ -632,6 +642,10 @@ body {
 
 .puyo-dock-sync:hover {
   background: rgba(255, 255, 255, 0.22);
+}
+
+.puyo-dock-sync:disabled {
+  cursor: wait;
 }
 
 .puyo-dock-sync.is-spinning svg {
