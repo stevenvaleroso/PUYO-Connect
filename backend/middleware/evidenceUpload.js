@@ -1,11 +1,10 @@
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
 import multer from 'multer';
+import { UPLOADS_ROOT } from '../utils/uploadPaths.js';
 
-const backendDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const EVIDENCE_UPLOAD_DIR = path.join(backendDirectory, 'uploads', 'financialevidence');
-export const LEGACY_EVIDENCE_UPLOAD_DIR = path.join(backendDirectory, 'uploads', 'financial-evidence');
+export const EVIDENCE_UPLOAD_DIR = path.join(UPLOADS_ROOT, 'financialevidence');
+export const LEGACY_EVIDENCE_UPLOAD_DIR = path.join(UPLOADS_ROOT, 'financial-evidence');
 fs.mkdirSync(EVIDENCE_UPLOAD_DIR, { recursive: true });
 
 const ALLOWED_MIME = new Set([

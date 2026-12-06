@@ -1,7 +1,7 @@
 // backend/server.js
+import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
-import dotenv from 'dotenv';
 import db from './config/db.js';
 import authRoutes from './routes/authRoutes.js';
 import inventoryRoutes from './routes/inventoryRoutes.js';
@@ -15,8 +15,6 @@ import {
   LEGACY_EVIDENCE_UPLOAD_DIR,
 } from './middleware/evidenceUpload.js';
 import { requireAuth, requireRoles } from './middleware/authMiddleware.js';
-
-dotenv.config();
 
 const app = express();
 

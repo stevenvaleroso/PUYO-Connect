@@ -1,14 +1,7 @@
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
 import db from '../config/db.js';
-
-const SECRETARIAT_UPLOAD_DIR = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  '..',
-  'uploads',
-  'secretariat'
-);
+import { UPLOADS_ROOT } from '../utils/uploadPaths.js';
 
 async function removeFailedUpload(filePath) {
   if (!filePath) return;
@@ -134,7 +127,8 @@ export async function deleteDocument(req, res) {
 
     if (doc.stored_filename) {
       const diskPath = path.join(
-        SECRETARIAT_UPLOAD_DIR,
+        UPLOADS_ROOT,
+        'secretariat',
         path.basename(doc.stored_filename)
       );
       if (fs.existsSync(diskPath)) {

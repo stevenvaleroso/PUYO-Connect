@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
 import multer from 'multer';
+import { UPLOADS_ROOT } from '../utils/uploadPaths.js';
 import {
   listOfficers,
   createOfficer,
@@ -11,8 +11,7 @@ import {
   uploadOfficerPhoto,
 } from '../controllers/organizationController.js';
 
-const backendDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const OFFICER_PHOTO_UPLOAD_DIR = path.join(backendDirectory, 'uploads', 'officers');
+export const OFFICER_PHOTO_UPLOAD_DIR = path.join(UPLOADS_ROOT, 'officers');
 fs.mkdirSync(OFFICER_PHOTO_UPLOAD_DIR, { recursive: true });
 
 const allowedMimeTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);

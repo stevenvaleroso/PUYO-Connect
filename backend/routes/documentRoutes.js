@@ -1,16 +1,15 @@
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
 import { Router } from 'express';
 import multer from 'multer';
+import { UPLOADS_ROOT } from '../utils/uploadPaths.js';
 import {
   listDocuments,
   uploadDocument,
   deleteDocument,
 } from '../controllers/documentController.js';
 
-const backendDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const SECRETARIAT_UPLOAD_DIR = path.join(backendDirectory, 'uploads', 'secretariat');
+export const SECRETARIAT_UPLOAD_DIR = path.join(UPLOADS_ROOT, 'secretariat');
 fs.mkdirSync(SECRETARIAT_UPLOAD_DIR, { recursive: true });
 
 const storage = multer.diskStorage({
